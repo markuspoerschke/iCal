@@ -152,6 +152,13 @@ final class Attendee
         return $this->rsvp !== null;
     }
 
+    public function getResponseNeededFromAttendee(): bool
+    {
+        assert($this->rsvp !== null);
+
+        return $this->rsvp;
+    }
+
     public function setDisplayName(string $displayName): self
     {
         $this->displayName = $displayName;

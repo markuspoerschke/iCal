@@ -377,6 +377,20 @@ class EventFactoryTest extends TestCase
         ]);
     }
 
+    public function testAttendeeNoRSVPSet()
+    {
+        $attendee = new Attendee(
+            new EmailAddress('test@example.com'),
+        );
+
+        $event = (new Event())
+            ->addAttendee($attendee);
+
+        self::assertEventRendersCorrect($event, [
+            'ATTENDEE:mailto:test@example.com',
+        ]);
+    }
+
     public function testAttendeeWithRSVP()
     {
         $attendee = new Attendee(
@@ -390,6 +404,22 @@ class EventFactoryTest extends TestCase
 
         self::assertEventRendersCorrect($event, [
             'ATTENDEE;RSVP=TRUE:mailto:test@example.com',
+        ]);
+    }
+
+    public function testAttendeeWithoutRSVP()
+    {
+        $attendee = new Attendee(
+            new EmailAddress('test@example.com'),
+        );
+
+        $attendee->setResponseNeededFromAttendee(false);
+
+        $event = (new Event())
+            ->addAttendee($attendee);
+
+        self::assertEventRendersCorrect($event, [
+            'ATTENDEE;RSVP=FALSE:mailto:test@example.com',
         ]);
     }
 

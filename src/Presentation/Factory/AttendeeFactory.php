@@ -62,7 +62,7 @@ class AttendeeFactory
         }
 
         if ($attendee->isRSVPenabled()) {
-            $parameters[] = new Parameter('RSVP', new BooleanValue(true));
+            $parameters[] = new Parameter('RSVP', new BooleanValue($attendee->getResponseNeededFromAttendee()));
         }
 
         if ($attendee->hasDelegatedTo()) {
