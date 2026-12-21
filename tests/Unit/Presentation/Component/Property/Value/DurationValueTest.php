@@ -53,6 +53,31 @@ class DurationValueTest extends TestCase
             'P31DT10H',
         ];
 
+        yield 'hours and seconds without minutes' => [
+            new DateInterval('PT1H0M2S'),
+            'PT1H0M2S',
+        ];
+
+        yield 'days, hours and seconds without minutes' => [
+            new DateInterval('P1DT1H0M2S'),
+            'P1DT1H0M2S',
+        ];
+
+        yield 'hours and minutes' => [
+            new DateInterval('PT1H30M'),
+            'PT1H30M',
+        ];
+
+        yield 'seconds only' => [
+            new DateInterval('PT30S'),
+            'PT30S',
+        ];
+
+        yield 'days and seconds' => [
+            new DateInterval('P1DT2S'),
+            'P1DT2S',
+        ];
+
         yield 'event start' => [
             new DateInterval('PT0M'),
             'PT0S',

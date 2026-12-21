@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the minutes designator in durations with hours and seconds but zero minutes (`PT1H0M2S`) [#795](https://github.com/markuspoerschke/iCal/issues/795)
+
 ## [2.18.0] - 2026-11-30
 
 ### Added
