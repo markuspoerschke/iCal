@@ -11,7 +11,6 @@
 
 namespace Eluceo\iCal\Domain\Entity;
 
-use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone as PhpDateTimeZone;
@@ -20,6 +19,17 @@ use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
 
 class TimeZone
 {
+    /**
+     * End of the period for which time zone transitions are evaluated. The explicit rules of the
+     * time zone database end in 2086 (the latest are the predicted rules of Palestine); beyond
+     * that PHP merely extrapolates the current recurring rule of the time zone. The bounded end
+     * prevents the deprecated default call from evaluating the transitions until the end of the
+     * 64 bit timestamp range, which allocates gigabytes of memory. The value is pinned to UTC so
+     * that the resulting transition count does not depend on the default time zone of the PHP
+     * installation.
+     */
+    private const string TRANSITION_END = '2100-01-01 UTC';
+
     private string $timeZoneId;
 
     /**
@@ -43,24 +53,48 @@ class TimeZone
 
         $transitions = $phpDateTimeZone->getTransitions(
             $beginDateTime ? $beginDateTime->getTimestamp() : (new DateTimeImmutable('0000-01-01 12:00:00'))->getTimestamp(),
-            $endDateTime ? $endDateTime->getTimestamp() : PHP_INT_MAX
+            $endDateTime ? $endDateTime->getTimestamp() : (new DateTimeImmutable(self::TRANSITION_END))->getTimestamp()
         );
         $timeZone = new self($phpDateTimeZone->getName());
 
-        foreach ($transitions as $transitionArray) {
-            $fromDateTime = DateTimeImmutable::createFromFormat(
-                DateTimeImmutable::ISO8601,
-                $transitionArray['time']
-            );
-            assert($fromDateTime instanceof DateTimeImmutable, $transitionArray['time']);
-            $localFromDateTime = $fromDateTime->setTimezone($phpDateTimeZone);
+        if ($transitions === false) {
+            // DateTimeZone::getTransitions() returns false for time zones without
+            // transition history, for example GMT, UCT, or fixed offsets like +01:00.
+            // A single STANDARD observance keeps the resulting VTIMEZONE component valid.
+            $reference = $beginDateTime !== null
+                ? new DateTimeImmutable('@' . $beginDateTime->getTimestamp())
+                : new DateTimeImmutable('@0');
+            $offset = $phpDateTimeZone->getOffset($reference);
 
             $timeZone->addTransition(new TimeZoneTransition(
-                $transitionArray['isdst'] ? TimeZoneTransitionType::DAYLIGHT() : TimeZoneTransitionType::STANDARD(),
-                $localFromDateTime,
-                $phpDateTimeZone->getOffset($fromDateTime->sub(new DateInterval('PT1S'))),
-                $transitionArray['offset'],
-                $transitionArray['abbr']
+                TimeZoneTransitionType::STANDARD(),
+                new DateTimeImmutable('@' . ($reference->getTimestamp() + $offset)),
+                $offset,
+                $offset,
+                $phpDateTimeZone->getName()
+            ));
+
+            return $timeZone;
+        }
+
+        foreach ($transitions as $transition) {
+            // The offset in effect directly before the transition becomes TZOFFSETFROM.
+            $offsetFrom = $phpDateTimeZone->getOffset(new DateTimeImmutable('@' . ($transition['ts'] - 1)));
+
+            // RFC 5545 section 3.6.5 interprets the DTSTART property of an observance
+            // with TZOFFSETFROM, the offset in effect before the transition. The onset
+            // must therefore be expressed as the wall clock time before the change,
+            // which is the UTC instant plus the previous offset. The wall time is kept
+            // in the UTC time zone, as constructing it in $phpDateTimeZone would make
+            // PHP normalize nonexistent or ambiguous times again.
+            $onset = new DateTimeImmutable('@' . ($transition['ts'] + $offsetFrom));
+
+            $timeZone->addTransition(new TimeZoneTransition(
+                $transition['isdst'] ? TimeZoneTransitionType::DAYLIGHT() : TimeZoneTransitionType::STANDARD(),
+                $onset,
+                $offsetFrom,
+                $transition['offset'],
+                $transition['abbr']
             ));
         }
 

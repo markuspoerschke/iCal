@@ -48,6 +48,11 @@ class TimeZoneTransition
         $this->timeZoneName = $timeZoneName;
     }
 
+    /**
+     * The wall clock time at which the observance begins. It is expressed in the UTC offset that
+     * was in effect before the transition (TZOFFSETFROM) and is kept in the UTC time zone, so its
+     * timestamp is not the UTC instant of the transition.
+     */
     public function getFromDateTime(): DateTimeImmutable
     {
         return $this->fromDateTime;
