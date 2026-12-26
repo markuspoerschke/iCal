@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- VTIMEZONE observances now express the transition onset in the offset in effect before the transition (`TZOFFSETFROM`), as required by RFC 5545 section 3.6.5
+- Time zones without transition history (e.g. `GMT`, `UCT`, or fixed offsets like `+01:00`) now emit a single `STANDARD` observance instead of an empty VTIMEZONE component
+- Calling `TimeZone::createFromPhpDateTimeZone()` without an end date no longer evaluates time zone transitions until the end of the 64 bit timestamp range, which allocated gigabytes of memory
+- Historical UTC offsets containing seconds (like the local mean time `+00:53:28`) are now rendered in full, so `TZOFFSETFROM` stays consistent with `DTSTART` (RFC 5545 section 3.3.9)
+
 ## [2.18.0] - 2026-11-30
 
 ### Added
