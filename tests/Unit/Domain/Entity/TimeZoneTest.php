@@ -250,6 +250,53 @@ class TimeZoneTest extends TestCase
         self::assertTransition(TimeZoneTransitionType::STANDARD(), $expectedOnset, $expectedOffset, $expectedOffset, $expectedName, $transitions[0]);
     }
 
+    /**
+     * RFC 5545 section 3.2.19 requires the value of the TZID property to be
+     * equal to the value of the TZID property parameter referencing the
+     * VTIMEZONE. PHP fixed offset time zone names like "+05:30" are no valid
+     * param text, so a synthetic identifier is derived from the offset.
+     */
+    public function testFixedOffsetTimeZoneGetsSyntheticIdentifier(): void
+    {
+        $timeZone = TimeZone::createFromPhpDateTimeZone(new PhpDateTimeZone('+05:30'));
+
+        self::assertSame('FixedOffset+0530', $timeZone->getTimeZoneId());
+    }
+
+    /**
+     * PHP also accepts fixed offset time zone names with a time-second part like
+     * "+05:30:30". The identifier must keep that part, so that different offsets
+     * never share an identifier and the emitted VTIMEZONE stays consistent.
+     */
+    public function testFixedOffsetTimeZoneWithSecondPrecisionOffsetGetsSyntheticIdentifier(): void
+    {
+        $phpDateTimeZone = new PhpDateTimeZone('+05:30:30');
+        $timeZone = TimeZone::createFromPhpDateTimeZone(
+            $phpDateTimeZone,
+            new DateTimeImmutable('2030-01-01 00:00:00', $phpDateTimeZone),
+            new DateTimeImmutable('2031-01-01 00:00:00', $phpDateTimeZone)
+        );
+
+        self::assertSame('FixedOffset+053030', $timeZone->getTimeZoneId());
+
+        $components = iterator_to_array((new TimeZoneFactory())->createComponents([$timeZone]));
+
+        self::assertSame(
+            implode(ContentLine::LINE_SEPARATOR, [
+                'BEGIN:VTIMEZONE',
+                'TZID:FixedOffset+053030',
+                'BEGIN:STANDARD',
+                'DTSTART:20300101T000000',
+                'TZNAME:+05:30:30',
+                'TZOFFSETTO:+053030',
+                'TZOFFSETFROM:+053030',
+                'END:STANDARD',
+                'END:VTIMEZONE',
+            ]),
+            trim((string) $components[0])
+        );
+    }
+
     public function testCreateFromPhpDateTimeZoneWithoutRangeIsBounded(): void
     {
         // the deprecated default call must not extrapolate the transitions until the end of the
