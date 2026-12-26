@@ -193,8 +193,50 @@ class EventFactoryTest extends TestCase
             ));
 
         self::assertEventRendersCorrect($event, [
-            'ORGANIZER;CN=Test Display Name;DIR=example://directory-entry;SENT-BY=mailto',
-            ' :sendby@example.com:mailto:test@example.com',
+            'ORGANIZER;CN=Test Display Name;DIR="example://directory-entry";SENT-BY="mai',
+            ' lto:sendby@example.com":mailto:test@example.com',
+        ]);
+    }
+
+    /**
+     * RFC 6868 section 3 requires double quotes in parameter values to be
+     * encoded as "^'"; the value stays unquoted, as no character remains that
+     * would trigger quoting as required by RFC 5545 section 3.1.
+     */
+    public function testOrganizerWithDisplayNameContainingQuotes()
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(
+                new EmailAddress('test@example.com'),
+                'George Herman "Babe" Ruth',
+                new Uri('example://directory-entry'),
+                new EmailAddress('sendby@example.com')
+            ));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER;CN=George Herman ^\'Babe^\' Ruth;DIR="example://directory-entry";SE',
+            ' NT-BY="mailto:sendby@example.com":mailto:test@example.com',
+        ]);
+    }
+
+    /**
+     * RFC 5545 section 3.1 requires a quoted string for a parameter value with
+     * a COMMA character, and RFC 6868 appendix A forbids backslash escaping
+     * within parameter values.
+     */
+    public function testOrganizerWithDisplayNameContainingComma()
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(
+                new EmailAddress('test@example.com'),
+                'Smith, John',
+                new Uri('example://directory-entry'),
+                new EmailAddress('sendby@example.com')
+            ));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER;CN="Smith, John";DIR="example://directory-entry";SENT-BY="mailto:',
+            ' sendby@example.com":mailto:test@example.com',
         ]);
     }
 
