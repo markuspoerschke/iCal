@@ -48,6 +48,17 @@ class TimeZoneTransition
         $this->timeZoneName = $timeZoneName;
     }
 
+    /**
+     * The exact instant at which the transition takes place, expressed in the time zone the
+     * transition belongs to. When the transition was created by
+     * TimeZone::createFromPhpDateTimeZone(), its timestamp equals the ts value of the
+     * underlying PHP DateTimeZone::getTransitions() entry.
+     *
+     * When rendering a VTIMEZONE component, the DTSTART of the observance is derived from
+     * this instant plus the offset in effect before the transition (TZOFFSETFROM), as
+     * required by RFC 5545 section 3.6.5. Hand-crafted transitions must therefore provide
+     * the exact instant here and not the wall clock time of the observance onset.
+     */
     public function getFromDateTime(): DateTimeImmutable
     {
         return $this->fromDateTime;
