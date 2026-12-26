@@ -77,6 +77,31 @@ class CalendarFactoryTest extends TestCase
     }
 
     /**
+     * RFC 5545 section 3.2.19 requires an individual VTIMEZONE component for
+     * each unique TZID parameter value, so a time zone with an already
+     * rendered TZID is not rendered again.
+     */
+    public function testRenderDeduplicatesTimeZonesWithSameTzid(): void
+    {
+        $calendar = new Calendar();
+        $calendar->addTimeZone(\Eluceo\iCal\Domain\Entity\TimeZone::createFromPhpDateTimeZone(
+            new DateTimeZone('Europe/Berlin'),
+            new DateTimeImmutable('2030-01-01 00:00:00', new DateTimeZone('Europe/Berlin')),
+            new DateTimeImmutable('2031-01-01 00:00:00', new DateTimeZone('Europe/Berlin'))
+        ));
+        $calendar->addTimeZone(\Eluceo\iCal\Domain\Entity\TimeZone::createFromPhpDateTimeZone(
+            new DateTimeZone('Europe/Berlin'),
+            new DateTimeImmutable('2030-01-01 00:00:00', new DateTimeZone('Europe/Berlin')),
+            new DateTimeImmutable('2031-01-01 00:00:00', new DateTimeZone('Europe/Berlin'))
+        ));
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
+        self::assertSame(1, substr_count($rendered, 'TZID:Europe/Berlin'));
+    }
+
+    /**
      * @covers \Eluceo\iCal\Presentation\Factory\CalendarFactory::createCalendar
      */
     public function testRenderWithPublishedTTL(): void

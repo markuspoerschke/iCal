@@ -42,8 +42,23 @@ class CalendarFactory
      */
     protected function createCalendarComponents(Calendar $calendar): iterable
     {
+        // RFC 5545 section 3.2.19 requires an individual VTIMEZONE component
+        // for each unique TZID parameter value, so time zones with an already
+        // rendered TZID are not rendered again.
+        $renderedTimezoneIds = [];
+
         yield from $this->eventFactory->createComponents($calendar->getEvents());
-        yield from $this->timeZoneFactory->createComponents($calendar->getTimeZones());
+
+        foreach ($calendar->getTimeZones() as $timeZone) {
+            $timeZoneId = $timeZone->getTimeZoneId();
+
+            if (isset($renderedTimezoneIds[$timeZoneId])) {
+                continue;
+            }
+            $renderedTimezoneIds[$timeZoneId] = true;
+
+            yield from $this->timeZoneFactory->createComponents([$timeZone]);
+        }
     }
 
     /**
