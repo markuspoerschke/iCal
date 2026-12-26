@@ -12,6 +12,7 @@
 namespace Presentation\Factory;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Eluceo\iCal\Domain\Entity\TimeZone;
 use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
 use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
@@ -58,6 +59,28 @@ class TimeZoneFactoryTest extends TestCase
             'END:DAYLIGHT',
             'END:VTIMEZONE',
         ]);
+    }
+
+    /**
+     * RFC 5545 section 3.3.9 allows an optional time-second part in the
+     * UTC-OFFSET value, which is required for historical offsets like the
+     * local mean time of Berlin (+00:53:28) to keep the rendered TZOFFSETFROM
+     * consistent with the DTSTART of the observance.
+     */
+    public function testCreateComponentsWithHistoricalOffsetContainingSeconds(): void
+    {
+        $timeZone = TimeZone::createFromPhpDateTimeZone(
+            new DateTimeZone('Europe/Berlin'),
+            new DateTimeImmutable('1890-01-01 00:00:00', new DateTimeZone('Europe/Berlin')),
+            new DateTimeImmutable('1910-01-01 00:00:00', new DateTimeZone('Europe/Berlin'))
+        );
+
+        $rendered = implode(ContentLine::LINE_SEPARATOR, iterator_to_array(
+            (new TimeZoneFactory())->createComponents([$timeZone])
+        ));
+
+        self::assertStringContainsString('TZOFFSETFROM:+005328', $rendered);
+        self::assertStringContainsString('DTSTART:18930401T000000', $rendered);
     }
 
     private static function assertTimeZonesRendersCorrect(iterable $timeZones, array $expected)
