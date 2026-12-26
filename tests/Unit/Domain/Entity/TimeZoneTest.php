@@ -140,6 +140,19 @@ class TimeZoneTest extends TestCase
         self::assertTransition(TimeZoneTransitionType::STANDARD(), $expectedOnset, $expectedOffset, $expectedOffset, $expectedName, $transitions[0]);
     }
 
+    /**
+     * RFC 5545 section 3.2.19 requires the value of the TZID property to be
+     * equal to the value of the TZID property parameter referencing the
+     * VTIMEZONE. PHP fixed offset time zone names like "+05:30" are no valid
+     * param text, so a synthetic identifier is derived from the offset.
+     */
+    public function testFixedOffsetTimeZoneGetsSyntheticIdentifier(): void
+    {
+        $timeZone = TimeZone::createFromPhpDateTimeZone(new PhpDateTimeZone('+05:30'));
+
+        self::assertSame('FixedOffset+0530', $timeZone->getTimeZoneId());
+    }
+
     public function testCreateFromPhpDateTimeZoneWithoutRangeIsBounded(): void
     {
         // the deprecated default call must not extrapolate the transitions until the end of the

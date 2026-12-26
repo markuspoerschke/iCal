@@ -17,6 +17,7 @@ use DateTimeInterface;
 use DateTimeZone as PhpDateTimeZone;
 use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
 use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
+use Eluceo\iCal\Util\FixedOffsetTimeZoneId;
 
 class TimeZone
 {
@@ -54,7 +55,16 @@ class TimeZone
             $beginDateTime ? $beginDateTime->getTimestamp() : (new DateTimeImmutable('0000-01-01 12:00:00'))->getTimestamp(),
             $endDateTime ? $endDateTime->getTimestamp() : (new DateTimeImmutable(self::TRANSITION_END))->getTimestamp()
         );
-        $timeZone = new self($phpDateTimeZone->getName());
+
+        // RFC 5545 section 3.2.19 requires the value of the TZID property to be
+        // equal to the value of the TZID property parameter referencing this
+        // VTIMEZONE component. Fixed offset time zone names like "+05:30" are
+        // no valid param text, so they are mapped to a synthetic identifier.
+        // DateTimeFactory applies the same mapping when emitting the parameter.
+        $timeZoneId = FixedOffsetTimeZoneId::isParamTextSafe($phpDateTimeZone->getName())
+            ? $phpDateTimeZone->getName()
+            : FixedOffsetTimeZoneId::fromPhpDateTimeZone($phpDateTimeZone, $beginDateTime ?? new DateTimeImmutable('@0'));
+        $timeZone = new self($timeZoneId);
 
         if ($transitions === false) {
             // DateTimeZone::getTransitions() returns false for time zones without

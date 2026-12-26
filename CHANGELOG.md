@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Time zones without transition history (e.g. `GMT`, `UCT`, or fixed offsets like `+01:00`) now emit a single `STANDARD` observance instead of an empty VTIMEZONE component
 - Calling `TimeZone::createFromPhpDateTimeZone()` without an end date no longer evaluates time zone transitions until the end of the 64 bit timestamp range, which allocated gigabytes of memory
 - Historical UTC offsets containing seconds (like the local mean time `+00:53:28`) are now rendered in full, so `TZOFFSETFROM` stays consistent with `DTSTART` (RFC 5545 section 3.3.9)
+- Fixed offset time zones like `+05:30` are now referenced with the synthetic, param text safe identifier `FixedOffset+0530`, as the TZID parameter only allows unquoted param text (RFC 5545 section 3.2.19). The matching VTIMEZONE component uses the same identifier, and identical time zones are only rendered once per calendar
 
 ## [2.18.0] - 2026-11-30
 
