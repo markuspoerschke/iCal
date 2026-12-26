@@ -35,6 +35,14 @@ final class ListValue extends Value
         return implode(',', array_map('strval', $this->values));
     }
 
+    /**
+     * @return Value[]
+     */
+    public function getValues(): array
+    {
+        return $this->values;
+    }
+
     private function addValue(Value $value): void
     {
         $this->values[] = $value;
