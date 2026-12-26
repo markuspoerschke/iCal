@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Property parameters are now encoded according to RFC 5545 section 3.1 and RFC 6868 section 3: values containing a colon, semicolon, or comma are quoted, while double quotes and line breaks are encoded with the caret notation (`^'` and `^n`) instead of the backslash escaping that is only defined for property values
+- The interior of already quoted parameter values is now encoded with the caret notation of RFC 6868 as well, while the quoting itself stays owned by the caller
+- Values of list parameters like `MEMBER` are now quoted individually instead of quoting the joined list
+
 ## [2.18.0] - 2026-11-30
 
 ### Added
