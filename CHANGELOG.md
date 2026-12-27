@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A time zone that is added to a calendar more than once is rendered as a single `VTIMEZONE` component whose transitions are merged, so no time zone information is lost; previously, duplicate components violated the uniqueness requirement of RFC 5545 section 3.6.5 [#804](https://github.com/markuspoerschke/iCal/pull/804)
+
 ## [2.19.0] - 2026-12-30
 
 ### Deprecated

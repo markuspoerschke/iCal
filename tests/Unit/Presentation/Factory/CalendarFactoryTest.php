@@ -16,10 +16,16 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Eluceo\iCal\Domain\Entity\Calendar;
 use Eluceo\iCal\Domain\Entity\Event;
+use Eluceo\iCal\Domain\Entity\TimeZone;
+use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
+use Eluceo\iCal\Domain\ValueObject\TimeSpan;
 use Eluceo\iCal\Domain\ValueObject\Timestamp;
+use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
 use Eluceo\iCal\Domain\ValueObject\UniqueIdentifier;
 use Eluceo\iCal\Presentation\ContentLine;
 use Eluceo\iCal\Presentation\Factory\CalendarFactory;
+use Generator;
 use PHPUnit\Framework\TestCase;
 
 class CalendarFactoryTest extends TestCase
@@ -77,6 +83,121 @@ class CalendarFactoryTest extends TestCase
     }
 
     /**
+     * RFC 5545 section 3.6.5 requires an individual VTIMEZONE component for
+     * each unique time zone identifier, so time zones sharing the same
+     * identifier are merged into a single component.
+     */
+    public function testRenderDeduplicatesTimeZonesWithSameTzid(): void
+    {
+        $calendar = new Calendar();
+        $calendar->addTimeZone(TimeZone::createFromPhpDateTimeZone(
+            new DateTimeZone('Europe/Berlin'),
+            new DateTimeImmutable('2030-01-01 00:00:00', new DateTimeZone('Europe/Berlin')),
+            new DateTimeImmutable('2031-01-01 00:00:00', new DateTimeZone('Europe/Berlin'))
+        ));
+        $calendar->addTimeZone(TimeZone::createFromPhpDateTimeZone(
+            new DateTimeZone('Europe/Berlin'),
+            new DateTimeImmutable('2030-01-01 00:00:00', new DateTimeZone('Europe/Berlin')),
+            new DateTimeImmutable('2031-01-01 00:00:00', new DateTimeZone('Europe/Berlin'))
+        ));
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
+        self::assertSame(1, substr_count($rendered, 'TZID:Europe/Berlin'));
+    }
+
+    /**
+     * Time zones sharing the same identifier are merged into a single
+     * VTIMEZONE component, so the transitions of every added time zone are
+     * part of the rendered component.
+     */
+    public function testMergeTransitionsOfTimeZonesWithSameTzidAndDifferentRanges(): void
+    {
+        $calendar = new Calendar();
+        $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00'), 3600, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST'),
+        ));
+        $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00'), 7200, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2031-03-30 01:00:00'), 3600, 7200, 'CEST'),
+        ));
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
+        self::assertSame(1, substr_count($rendered, 'TZID:Custom/Zone'));
+        self::assertSame(2, substr_count($rendered, 'BEGIN:STANDARD'));
+        self::assertSame(2, substr_count($rendered, 'BEGIN:DAYLIGHT'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20260101T000000'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20310330T010000'));
+    }
+
+    /**
+     * Overlapping ranges of time zones sharing the same identifier must not
+     * lead to duplicated observances within the merged VTIMEZONE component.
+     * When two time zones contain a transition for the same instant, the
+     * transition of the first added time zone wins.
+     */
+    public function testMergedTimeZonesWithSameTzidDoNotContainDuplicatedTransitions(): void
+    {
+        $calendar = new Calendar();
+        $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00'), 3600, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST'),
+        ));
+        $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST2'),
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00'), 7200, 3600, 'CET'),
+        ));
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
+        self::assertSame(2, substr_count($rendered, 'BEGIN:STANDARD'));
+        self::assertSame(1, substr_count($rendered, 'BEGIN:DAYLIGHT'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20260329T010000'));
+        self::assertSame(1, substr_count($rendered, 'TZNAME:CEST'));
+        self::assertSame(0, substr_count($rendered, 'TZNAME:CEST2'));
+    }
+
+    /**
+     * Time zones that are added to the calendar while the events (for example
+     * coming from a generator) are iterated during rendering must show up as
+     * VTIMEZONE components as well.
+     */
+    public function testRenderIncludesTimeZonesAddedWhileIteratingEventGenerator(): void
+    {
+        $generateEvents = static function () use (&$calendar): Generator {
+            $timeZone = new DateTimeZone('Europe/Berlin');
+
+            foreach (['2026-01-15', '2026-07-15'] as $date) {
+                $start = new DateTimeImmutable($date . ' 10:00:00', $timeZone);
+                $end = new DateTimeImmutable($date . ' 11:00:00', $timeZone);
+                $event = (new Event())->setOccurrence(new TimeSpan(
+                    new DateTime($start, true),
+                    new DateTime($end, true)
+                ));
+
+                $calendar->addTimeZone(TimeZone::createFromPhpDateTimeZone($timeZone, $start, $end));
+                yield $event;
+            }
+        };
+        $calendar = new Calendar($generateEvents());
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(2, substr_count($rendered, 'BEGIN:VEVENT'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART;TZID=Europe/Berlin:20260115T100000'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART;TZID=Europe/Berlin:20260715T100000'));
+        self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
+        self::assertSame(1, substr_count($rendered, 'TZID:Europe/Berlin'));
+        self::assertSame(1, substr_count($rendered, 'BEGIN:STANDARD'));
+        self::assertSame(1, substr_count($rendered, 'BEGIN:DAYLIGHT'));
+    }
+
+    /**
      * @covers \Eluceo\iCal\Presentation\Factory\CalendarFactory::createCalendar
      */
     public function testRenderWithPublishedTTL(): void
@@ -116,5 +237,16 @@ class CalendarFactoryTest extends TestCase
         ]);
 
         self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    private function createTimeZoneWithTransitions(string $timeZoneId, TimeZoneTransition ...$transitions): TimeZone
+    {
+        $timeZone = new TimeZone($timeZoneId);
+
+        foreach ($transitions as $transition) {
+            $timeZone->addTransition($transition);
+        }
+
+        return $timeZone;
     }
 }
