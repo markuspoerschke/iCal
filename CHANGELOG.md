@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Percent-encode special characters in `mailto:` URIs while preserving `+` tags and the `@` separator per [RFC 6068 section 2](https://datatracker.ietf.org/doc/html/rfc6068#section-2)
+- Percent-encode special characters in `mailto:` URIs while preserving `+` tags and the `@` separator per [RFC 6068 section 2](https://datatracker.ietf.org/doc/html/rfc6068#section-2) [#806](https://github.com/markuspoerschke/iCal/pull/806)
 - Correctly encode text and URI parameters and preserve commas and semicolons in event URLs [#642](https://github.com/markuspoerschke/iCal/issues/642), [#63](https://github.com/markuspoerschke/iCal/issues/63), [#805](https://github.com/markuspoerschke/iCal/pull/805)
 - Emit `RSVP=FALSE` when `Attendee::setResponseNeededFromAttendee(false)` is called [#797](https://github.com/markuspoerschke/iCal/pull/797)
 
