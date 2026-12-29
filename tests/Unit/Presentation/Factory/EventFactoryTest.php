@@ -212,6 +212,49 @@ class EventFactoryTest extends TestCase
         ]);
     }
 
+    public function testOrganizerAndAttendeeWithReservedCharacters(): void
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(new EmailAddress('john?dev@example.org')))
+            ->addAttendee(new Attendee(new EmailAddress('john#dev@example.org')));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER:mailto:john%3Fdev@example.org',
+            'ATTENDEE:mailto:john%23dev@example.org',
+        ]);
+    }
+
+    public function testOrganizerWithReservedCharactersInSentBy(): void
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(
+                new EmailAddress('owner@example.org'),
+                sentBy: new EmailAddress('john&dev@example.org')
+            ));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER;SENT-BY="mailto:john%26dev@example.org":mailto:owner@example.org',
+        ]);
+    }
+
+    public function testAttendeeQuotesEachMemberAndDelegateUri(): void
+    {
+        $attendee = (new Attendee(new EmailAddress('owner@example.org')))
+            ->addMember(new Member(new EmailAddress('john#dev@example.org')))
+            ->addMember(new Member(new EmailAddress('staff@example.org')))
+            ->addDelegatedTo(new EmailAddress('john?dev@example.org'))
+            ->addDelegatedTo(new EmailAddress('ben+tag@example.org'))
+            ->addDelegatedFrom(new EmailAddress('john&dev@example.org'))
+            ->addDelegatedFrom(new EmailAddress('eve@example.org'));
+
+        self::assertEventRendersCorrect((new Event())->addAttendee($attendee), [
+            'ATTENDEE;MEMBER="mailto:john%23dev@example.org","mailto:staff@example.org";',
+            ' DELEGATED-TO="mailto:john%3Fdev@example.org","mailto:ben+tag@example.org";',
+            ' DELEGATED-FROM="mailto:john%26dev@example.org","mailto:eve@example.org":ma',
+            ' ilto:owner@example.org',
+        ]);
+    }
+
     public function testOneAttendee()
     {
         $event = (new Event())
