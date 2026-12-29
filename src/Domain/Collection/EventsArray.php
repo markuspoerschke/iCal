@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2021 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -13,6 +13,7 @@ namespace Eluceo\iCal\Domain\Collection;
 
 use ArrayIterator;
 use Eluceo\iCal\Domain\Entity\Event;
+use Iterator;
 
 final class EventsArray extends Events
 {
@@ -29,7 +30,7 @@ final class EventsArray extends Events
         array_walk($events, [$this, 'addEvent']);
     }
 
-    public function getIterator()
+    public function getIterator(): Iterator
     {
         return new ArrayIterator($this->events);
     }

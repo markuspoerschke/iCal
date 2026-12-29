@@ -14,21 +14,35 @@ on:
 jobs:
   draft-new-release:
     name: Draft a new release
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2.4.0
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.inputs.target_branch }}
           token: ${{ secrets.PAT }}
 
       - name: Update changelog
-        uses: thomaseizinger/keep-a-changelog-new-release@1.3.0
+        uses: thomaseizinger/keep-a-changelog-new-release@3.1.0
         with:
           version: ${{ github.event.inputs.version }}
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Enable Corepack
+        run: corepack enable
+        shell: bash
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Fix code style
+        run: yarn prettier --write CHANGELOG.md
+
       - run: git checkout -b release/${{ github.event.inputs.version }}
 
-      - uses: stefanzweifel/git-auto-commit-action@v4.12.0
+      - uses: stefanzweifel/git-auto-commit-action@v7.2.1
         with:
           branch: release/${{ github.event.inputs.version }}
           commit_user_name: Markus Poerschke (Bot)
@@ -37,9 +51,7 @@ jobs:
           file_pattern: CHANGELOG.md
 
       - name: Create pull request
-        uses: thomaseizinger/create-pull-request@1.2.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.PAT }}
+        uses: thomaseizinger/create-pull-request@1.4.0
         with:
           head: release/${{ github.event.inputs.version }}
           base: ${{ github.event.inputs.target_branch }}
@@ -51,3 +63,4 @@ jobs:
             This PR was created in response to a manual trigger of the release workflow here: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}.
             I've updated the changelog: ${{ steps.make-commit.outputs.commit }}.
             Merging this PR will create a GitHub release.
+          github_token: ${{ secrets.PAT }}
