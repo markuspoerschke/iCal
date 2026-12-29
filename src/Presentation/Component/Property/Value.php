@@ -11,7 +11,19 @@
 
 namespace Eluceo\iCal\Presentation\Component\Property;
 
-abstract class Value
+use Stringable;
+
+abstract class Value implements Stringable
 {
-    abstract public function __toString(): string;
+    public function toEscapedParameterValue(): string
+    {
+        return (string) $this;
+    }
+
+    protected function isCustomValue(): bool
+    {
+        // PHP prefixes anonymous class names with the parent class name.
+        return !str_starts_with(static::class, __NAMESPACE__ . '\\Value\\')
+            || str_contains(static::class, '@anonymous');
+    }
 }

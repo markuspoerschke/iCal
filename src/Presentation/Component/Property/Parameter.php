@@ -24,6 +24,6 @@ final class Parameter
 
     public function __toString(): string
     {
-        return $this->name . '=' . $this->value;
+        return $this->name . '=' . $this->value->toEscapedParameterValue();
     }
 }

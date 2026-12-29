@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Correctly encode text and URI parameters and preserve commas and semicolons in event URLs [#642](https://github.com/markuspoerschke/iCal/issues/642), [#63](https://github.com/markuspoerschke/iCal/issues/63), [#805](https://github.com/markuspoerschke/iCal/pull/805)
 - Keep the minutes designator in durations with hours and seconds but zero minutes (`PT1H0M2S`) [#795](https://github.com/markuspoerschke/iCal/issues/795)
 
 ## [2.18.0] - 2026-11-30
