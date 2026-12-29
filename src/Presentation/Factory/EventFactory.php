@@ -106,7 +106,7 @@ class EventFactory
         }
 
         if ($event->hasUrl()) {
-            yield new Property('URL', new TextValue($event->getUrl()->getUri()));
+            yield new Property('URL', new UriValue($event->getUrl()));
         }
 
         if ($event->hasOccurrence()) {

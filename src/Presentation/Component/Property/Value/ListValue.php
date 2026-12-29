@@ -12,6 +12,7 @@
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
 use Eluceo\iCal\Presentation\Component\Property\Value;
+use Override;
 
 final class ListValue extends Value
 {
@@ -33,6 +34,12 @@ final class ListValue extends Value
     public function __toString(): string
     {
         return implode(',', array_map('strval', $this->values));
+    }
+
+    #[Override]
+    public function toEscapedParameterValue(): string
+    {
+        return implode(',', array_map(static fn (Value $value): string => $value->toEscapedParameterValue(), $this->values));
     }
 
     private function addValue(Value $value): void

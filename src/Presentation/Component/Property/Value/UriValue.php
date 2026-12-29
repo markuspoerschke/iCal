@@ -13,6 +13,7 @@ namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
 use Eluceo\iCal\Domain\ValueObject\Uri;
 use Eluceo\iCal\Presentation\Component\Property\Value;
+use Override;
 
 class UriValue extends Value
 {
@@ -26,5 +27,11 @@ class UriValue extends Value
     public function __toString(): string
     {
         return $this->uri;
+    }
+
+    #[Override]
+    public function toEscapedParameterValue(): string
+    {
+        return '"' . $this->uri . '"';
     }
 }

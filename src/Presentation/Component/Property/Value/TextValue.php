@@ -12,6 +12,7 @@
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
 use Eluceo\iCal\Presentation\Component\Property\Value;
+use Override;
 
 /**
  * @see https://tools.ietf.org/html/rfc5545#section-3.3.11
@@ -82,5 +83,24 @@ class TextValue extends Value
         $value = str_replace(self::FORBIDDEN_CHARACTERS, '', $value);
 
         return $value;
+    }
+
+    #[Override]
+    public function toEscapedParameterValue(): string
+    {
+        // RFC 6868 section 3 encodes parameter text in a single pass.
+        $value = strtr($this->value, [
+            '^' => '^^',
+            '"' => "^'",
+            "\r\n" => '^n',
+            "\r" => '^n',
+            "\n" => '^n',
+        ]);
+
+        // RFC 5545 section 3.1 allows horizontal tabs in parameter values.
+        $value = str_replace(array_diff(self::FORBIDDEN_CHARACTERS, ["\t"]), '', $value);
+
+        // RFC 5545 section 3.2 requires quoting values containing separators.
+        return strpbrk($value, ':;,') !== false ? '"' . $value . '"' : $value;
     }
 }
