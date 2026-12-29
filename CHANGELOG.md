@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
-- Specifying multiple SENT-BY addresses on an attendee is deprecated and will no longer be supported in 3.0, in accordance with RFC 5545 section 3.2.18.
+- Specifying multiple SENT-BY addresses on an attendee is deprecated and will no longer be supported in 3.0, in accordance with RFC 5545 section 3.2.18. [#807](https://github.com/markuspoerschke/iCal/pull/807)
 
 ### Fixed
 
