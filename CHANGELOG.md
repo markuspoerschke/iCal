@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- Specifying multiple SENT-BY addresses on an attendee is deprecated and will no longer be supported in 3.0, in accordance with RFC 5545 section 3.2.18. [#807](https://github.com/markuspoerschke/iCal/pull/807)
+
 ### Fixed
 
 - Percent-encode special characters in `mailto:` URIs while preserving `+` tags and the `@` separator per [RFC 6068 section 2](https://datatracker.ietf.org/doc/html/rfc6068#section-2) [#806](https://github.com/markuspoerschke/iCal/pull/806)
