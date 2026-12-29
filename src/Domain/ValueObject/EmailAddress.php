@@ -33,6 +33,13 @@ final class EmailAddress
 
     public function toUri(): Uri
     {
-        return new Uri('mailto:' . $this->emailAddress);
+        // RFC 6068 section 2: keep URI-safe characters and only the final @ separator.
+        $address = preg_replace_callback(
+            "/[^a-zA-Z0-9._~!$'()*+:@-]|@(?=.*@)/",
+            static fn (array $match): string => rawurlencode($match[0]),
+            $this->emailAddress
+        );
+
+        return new Uri('mailto:' . $address);
     }
 }
