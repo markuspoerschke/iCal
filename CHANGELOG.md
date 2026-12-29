@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Correctly encode text and URI parameters and preserve commas and semicolons in event URLs [#642](https://github.com/markuspoerschke/iCal/issues/642), [#63](https://github.com/markuspoerschke/iCal/issues/63), [#805](https://github.com/markuspoerschke/iCal/pull/805)
+
 ## [2.18.0] - 2026-11-30
 
 ### Added
