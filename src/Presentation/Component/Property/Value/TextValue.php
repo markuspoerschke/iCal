@@ -30,10 +30,7 @@ class TextValue extends Value
         '\\\\n' => '\\n',
     ];
 
-    /**
-     * Non TSAFE-CHAR as described in section 3.3.11.
-     */
-    private const array FORBIDDEN_CHARACTERS = [
+    private const array FORBIDDEN_CONTROL_CHARACTERS = [
         "\x00",
         "\x01",
         "\x02",
@@ -43,7 +40,6 @@ class TextValue extends Value
         "\x06",
         "\x07",
         "\x08",
-        "\x09",
         "\x0b",
         "\x0c",
         "\x0d",
@@ -68,6 +64,9 @@ class TextValue extends Value
         "\x7f",
     ];
 
+    // Keep the existing TEXT filtering while allowing tabs in parameters.
+    private const array FORBIDDEN_TEXT_CHARACTERS = [...self::FORBIDDEN_CONTROL_CHARACTERS, "\t"];
+
     private string $value;
 
     public function __construct(string $value)
@@ -80,7 +79,7 @@ class TextValue extends Value
         $value = $this->value;
 
         $value = str_replace(array_keys(self::ESCAPED_CHARACTERS), array_values(self::ESCAPED_CHARACTERS), $value);
-        $value = str_replace(self::FORBIDDEN_CHARACTERS, '', $value);
+        $value = str_replace(self::FORBIDDEN_TEXT_CHARACTERS, '', $value);
 
         return $value;
     }
@@ -88,8 +87,21 @@ class TextValue extends Value
     #[Override]
     public function toEscapedParameterValue(): string
     {
+        // Custom 2.x values may already escape parameters in __toString().
+        if ($this->isCustomValue()) {
+            return $this->__toString();
+        }
+
+        return $this->escapeParameterValue();
+    }
+
+    /**
+     * Subclasses can pass raw text or use the original constructor value.
+     */
+    protected function escapeParameterValue(?string $value = null): string
+    {
         // RFC 6868 section 3 encodes parameter text in a single pass.
-        $value = strtr($this->value, [
+        $value = strtr($value ?? $this->value, [
             '^' => '^^',
             '"' => "^'",
             "\r\n" => '^n',
@@ -97,8 +109,7 @@ class TextValue extends Value
             "\n" => '^n',
         ]);
 
-        // RFC 5545 section 3.1 allows horizontal tabs in parameter values.
-        $value = str_replace(array_diff(self::FORBIDDEN_CHARACTERS, ["\t"]), '', $value);
+        $value = str_replace(self::FORBIDDEN_CONTROL_CHARACTERS, '', $value);
 
         // RFC 5545 section 3.2 requires quoting values containing separators.
         return strpbrk($value, ':;,') !== false ? '"' . $value . '"' : $value;

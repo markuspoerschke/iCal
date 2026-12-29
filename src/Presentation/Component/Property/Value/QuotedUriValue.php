@@ -21,6 +21,6 @@ class QuotedUriValue extends UriValue
     #[Override]
     public function __toString(): string
     {
-        return parent::toEscapedParameterValue();
+        return '"' . parent::__toString() . '"';
     }
 }

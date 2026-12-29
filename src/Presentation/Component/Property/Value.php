@@ -19,4 +19,11 @@ abstract class Value implements Stringable
     {
         return (string) $this;
     }
+
+    protected function isCustomValue(): bool
+    {
+        // PHP prefixes anonymous class names with the parent class name.
+        return !str_starts_with(static::class, __NAMESPACE__ . '\\Value\\')
+            || str_contains(static::class, '@anonymous');
+    }
 }

@@ -32,6 +32,19 @@ class UriValue extends Value
     #[Override]
     public function toEscapedParameterValue(): string
     {
-        return '"' . $this->uri . '"';
+        // Custom 2.x values may already quote URIs in __toString().
+        if ($this->isCustomValue()) {
+            return $this->__toString();
+        }
+
+        return $this->escapeParameterValue();
+    }
+
+    /**
+     * Subclasses can pass an unquoted URI or use the original constructor value.
+     */
+    protected function escapeParameterValue(?string $value = null): string
+    {
+        return '"' . ($value ?? $this->uri) . '"';
     }
 }
