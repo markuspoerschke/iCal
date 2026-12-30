@@ -59,6 +59,7 @@ class Calendar
             return new EventsGenerator($events);
         }
 
+        /* @phpstan-ignore-next-line Even though the next line should not reachable, we keep the exception in case the types are not matching */
         throw new InvalidArgumentException('$events must be an array, an object implementing Iterator or an instance of Events.');
     }
 

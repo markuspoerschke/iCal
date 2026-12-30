@@ -20,7 +20,6 @@ help:
 	@echo '  test                Execute all tests'
 	@echo '  test-phpstan        Run PHPStan'
 	@echo '  vendor              Installs composer vendor'
-	@echo '  phpstan-baseline.neon  Update the PHPStan baseline'
 
 .PHONY: test
 test: test-validate-composer test-code-style test-phpstan test-phpunit test-examples test-composer-normalize test-infection test-prettier
@@ -32,11 +31,6 @@ test-code-style: vendor
 .PHONY: test-phpstan
 test-phpstan: vendor
 	phpstan analyse --no-progress ${PHPSTAN_FLAGS}
-
-.PHONY: phpstand-baseline.neon phpstan-baseline.neon
-phpstand-baseline.neon: phpstan-baseline.neon
-phpstan-baseline.neon: vendor
-	phpstan analyse --no-progress --generate-baseline=$@ --allow-empty-baseline ${PHPSTAN_FLAGS}
 
 .PHONY: test-phpunit
 test-phpunit: vendor

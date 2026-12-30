@@ -78,6 +78,9 @@ class Component implements IteratorAggregate
         yield new ContentLine('END:' . $this->componentName);
     }
 
+    /**
+     * @return Generator<ContentLine>
+     */
     protected function getContentLinesGenerator(): Generator
     {
         foreach ($this->properties as $property) {
