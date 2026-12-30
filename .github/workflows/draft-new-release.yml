@@ -53,10 +53,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
+          ref="refs/heads/release/$VERSION"
+          existing=$(git -c 'credential.helper=!gh auth git-credential' ls-remote --heads origin "$ref")
+          if [[ -n "$existing" ]]; then
+            echo "::error::Branch release/$VERSION already exists. If only PR creation failed, re-run the failed job."
+            exit 1
+          fi
+
           git config user.name "Markus Poerschke (Bot)"
           git config user.email "markus+githubbot@poerschke.nrw"
           git commit -m "Release $VERSION" -- CHANGELOG.md
-          git -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/release/$VERSION"
+
+          # Branch rules must allow GITHUB_TOKEN to create release/*.
+          # The empty lease prevents updating a branch created after the check.
+          git -c 'credential.helper=!gh auth git-credential' push --force-with-lease="$ref:" origin "HEAD:$ref"
 
   create-pull-request:
     needs: draft-new-release
