@@ -27,7 +27,7 @@ final class DurationValue extends Value
     public function __toString(): string
     {
         $duration = $this->getNormalizedDateInterval();
-        $days = abs($duration->days);
+        $days = abs((int) $duration->days);
         $hours = abs($duration->h);
         $minutes = abs($duration->i);
         $seconds = abs($duration->s);

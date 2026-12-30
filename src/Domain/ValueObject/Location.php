@@ -11,6 +11,8 @@
 
 namespace Eluceo\iCal\Domain\ValueObject;
 
+use LogicException;
+
 final class Location
 {
     private string $location;
@@ -38,6 +40,10 @@ final class Location
 
     public function getGeographicPosition(): GeographicPosition
     {
+        if ($this->geographicPosition === null) {
+            throw new LogicException('Location has no geographic position');
+        }
+
         return $this->geographicPosition;
     }
 
