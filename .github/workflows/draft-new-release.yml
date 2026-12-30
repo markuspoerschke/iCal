@@ -16,17 +16,17 @@ jobs:
     name: Draft a new release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.target_branch }}
           token: ${{ secrets.PAT }}
 
       - name: Update changelog
-        uses: thomaseizinger/keep-a-changelog-new-release@3.1.0
+        uses: thomaseizinger/keep-a-changelog-new-release@f62c3c390716df5af712ba5d94f4f4a8efc1306d # 3.1.0
         with:
           version: ${{ github.event.inputs.version }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
 
@@ -42,7 +42,7 @@ jobs:
 
       - run: git checkout -b release/${{ github.event.inputs.version }}
 
-      - uses: stefanzweifel/git-auto-commit-action@v7.2.1
+      - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           branch: release/${{ github.event.inputs.version }}
           commit_user_name: Markus Poerschke (Bot)
@@ -51,7 +51,7 @@ jobs:
           file_pattern: CHANGELOG.md
 
       - name: Create pull request
-        uses: thomaseizinger/create-pull-request@1.4.0
+        uses: thomaseizinger/create-pull-request@955adb4634198898bc24dca0468514c63a8fc98d # 1.4.0
         with:
           head: release/${{ github.event.inputs.version }}
           base: ${{ github.event.inputs.target_branch }}

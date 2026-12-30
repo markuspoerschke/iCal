@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Extract version from branch name (for release branches)
         run: |
@@ -24,12 +24,12 @@ jobs:
 
       - name: Parse Changelog Entry
         id: changelog
-        uses: coditory/changelog-parser@v1
+        uses: coditory/changelog-parser@4f567c6914ee75eff434b4d946393dfd254f8f98 # v1.0.2
         with:
           version: ${{ env.RELEASE_VERSION }}
 
       - name: Create Release
-        uses: thomaseizinger/create-release@2.0.0
+        uses: thomaseizinger/create-release@fc01179794c6992c88cad2936c7d82804f5f7f93 # 2.0.0
         with:
           target_commitish: ${{ github.event.pull_request.merge_commit_sha }}
           tag_name: ${{ env.RELEASE_VERSION }}
