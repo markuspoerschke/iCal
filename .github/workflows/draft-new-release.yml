@@ -72,6 +72,9 @@ jobs:
     needs: draft-new-release
     runs-on: ubuntu-latest
     permissions: {}
+    environment:
+      name: prod
+      deployment: false
     steps:
       - name: Create pull request
         env:
