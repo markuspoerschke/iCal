@@ -48,7 +48,3 @@ jobs:
         env:
           # PHP CS Fixer supports PHP syntax only up to 8.5 so far and refuses to run on newer versions.
           PHP_CS_FIXER_IGNORE_ENV: ${{ matrix.php-version == '8.6' && '1' || '0' }}
-
-      - name: "Send code coverage"
-        if: ${{ matrix.php-version == '8.6' }}
-        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
