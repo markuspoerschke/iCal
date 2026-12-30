@@ -149,6 +149,9 @@ class TimeZone
         return $this;
     }
 
+    /**
+     * @return TimeZoneTransition[]
+     */
     public function getTransitions(): array
     {
         return $this->transitions;
