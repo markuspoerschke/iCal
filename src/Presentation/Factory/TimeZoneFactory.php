@@ -11,6 +11,7 @@
 
 namespace Eluceo\iCal\Presentation\Factory;
 
+use DateTimeImmutable;
 use Eluceo\iCal\Domain\Entity\TimeZone;
 use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
@@ -51,10 +52,18 @@ class TimeZoneFactory
 
     private function createTransitionSubComponent(TimeZoneTransition $transition): Component
     {
+        // RFC 5545 section 3.6.5 interprets the DTSTART property of an observance with
+        // TZOFFSETFROM, the offset in effect before the transition. The onset is therefore
+        // derived as the wall clock time of the UTC transition instant plus that offset.
+        // It is built as a UTC timestamp, because PHP shifts the nonexistent hour of the
+        // spring gap and the ambiguous hour of the fall back to a different instant when
+        // parsing the wall clock time in the time zone of the transition.
+        $onset = new DateTimeImmutable('@' . ($transition->getFromDateTime()->getTimestamp() + $transition->getOffsetFrom()));
+
         return new Component(
             $transition->getType() === TimeZoneTransitionType::DAYLIGHT() ? 'DAYLIGHT' : 'STANDARD',
             [
-                new Component\Property('DTSTART', new DateTimeValue(new DateTime($transition->getFromDateTime(), false))),
+                new Component\Property('DTSTART', new DateTimeValue(new DateTime($onset, false))),
                 new Component\Property('TZNAME', new TextValue($transition->getTimeZoneName())),
                 new Component\Property('TZOFFSETTO', UtcOffsetValue::fromSeconds($transition->getOffsetTo())),
                 new Component\Property('TZOFFSETFROM', UtcOffsetValue::fromSeconds($transition->getOffsetFrom())),
