@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Use `Calendar::addTodo()` to include tasks (`VTODO`) alongside events, with support for start and due dates, status, progress, and reminders [#818](https://github.com/markuspoerschke/iCal/pull/818)
+
 ### Changed
 
 - The `DTSTART` value of every emitted VTIMEZONE observance changes: the onset is now the wall clock time before the transition instead of after it. The encoded UTC instant is corrected by the daylight saving delta, so consumers resolve different (and previously wrong) instants. Transitions added to the domain model by hand must therefore provide the exact instant of the transition via `TimeZoneTransition::getFromDateTime()`, from which the onset is derived together with `TZOFFSETFROM` when rendering ([#801](https://github.com/markuspoerschke/iCal/pull/801))

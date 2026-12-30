@@ -13,7 +13,6 @@ namespace Eluceo\iCal\Presentation\Factory;
 
 use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\PointInTime;
-use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateTimeValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
@@ -21,9 +20,6 @@ use Eluceo\iCal\Util\FixedOffsetTimeZoneId;
 
 class DateTimeFactory
 {
-    /**
-     * @param Timestamp|DateTime $pointInTime
-     */
     public function createProperty(string $propertyName, PointInTime $pointInTime): Property
     {
         return new Property(
