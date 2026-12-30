@@ -116,12 +116,12 @@ class CalendarFactoryTest extends TestCase
     {
         $calendar = new Calendar();
         $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
-            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00'), 3600, 3600, 'CET'),
-            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST'),
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00 UTC'), 3600, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00 UTC'), 3600, 7200, 'CEST'),
         ));
         $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
-            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00'), 7200, 3600, 'CET'),
-            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2031-03-30 01:00:00'), 3600, 7200, 'CEST'),
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00 UTC'), 7200, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2031-03-30 01:00:00 UTC'), 3600, 7200, 'CEST'),
         ));
 
         $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
@@ -130,8 +130,8 @@ class CalendarFactoryTest extends TestCase
         self::assertSame(1, substr_count($rendered, 'TZID:Custom/Zone'));
         self::assertSame(2, substr_count($rendered, 'BEGIN:STANDARD'));
         self::assertSame(2, substr_count($rendered, 'BEGIN:DAYLIGHT'));
-        self::assertSame(1, substr_count($rendered, 'DTSTART:20260101T000000'));
-        self::assertSame(1, substr_count($rendered, 'DTSTART:20310330T010000'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20260101T010000'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20310330T020000'));
     }
 
     /**
@@ -144,12 +144,12 @@ class CalendarFactoryTest extends TestCase
     {
         $calendar = new Calendar();
         $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
-            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00'), 3600, 3600, 'CET'),
-            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST'),
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2026-01-01 00:00:00 UTC'), 3600, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00 UTC'), 3600, 7200, 'CEST'),
         ));
         $calendar->addTimeZone($this->createTimeZoneWithTransitions('Custom/Zone',
-            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00'), 3600, 7200, 'CEST2'),
-            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00'), 7200, 3600, 'CET'),
+            new TimeZoneTransition(TimeZoneTransitionType::DAYLIGHT(), new DateTimeImmutable('2026-03-29 01:00:00 UTC'), 3600, 7200, 'CEST2'),
+            new TimeZoneTransition(TimeZoneTransitionType::STANDARD(), new DateTimeImmutable('2030-10-27 02:00:00 UTC'), 7200, 3600, 'CET'),
         ));
 
         $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
@@ -157,7 +157,7 @@ class CalendarFactoryTest extends TestCase
         self::assertSame(1, substr_count($rendered, 'BEGIN:VTIMEZONE'));
         self::assertSame(2, substr_count($rendered, 'BEGIN:STANDARD'));
         self::assertSame(1, substr_count($rendered, 'BEGIN:DAYLIGHT'));
-        self::assertSame(1, substr_count($rendered, 'DTSTART:20260329T010000'));
+        self::assertSame(1, substr_count($rendered, 'DTSTART:20260329T020000'));
         self::assertSame(1, substr_count($rendered, 'TZNAME:CEST'));
         self::assertSame(0, substr_count($rendered, 'TZNAME:CEST2'));
     }

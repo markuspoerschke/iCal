@@ -68,7 +68,7 @@ class TimeZone
             : FixedOffsetTimeZoneId::fromPhpDateTimeZone($phpDateTimeZone, $beginDateTime ?? new DateTimeImmutable('@0'));
         $timeZone = new self($timeZoneId);
 
-        if ($transitions === false) {
+        if (!$transitions) {
             // DateTimeZone::getTransitions() returns false for time zones without
             // transition history, for example GMT, UCT, or fixed offsets like +01:00.
             // A single STANDARD observance keeps the resulting VTIMEZONE component valid.
