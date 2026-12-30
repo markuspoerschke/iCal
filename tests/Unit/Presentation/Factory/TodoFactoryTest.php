@@ -19,6 +19,7 @@ use Eluceo\iCal\Domain\ValueObject\Date;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Domain\ValueObject\UniqueIdentifier;
+use Eluceo\iCal\Domain\ValueObject\Uri;
 use Eluceo\iCal\Presentation\ContentLine;
 use Eluceo\iCal\Presentation\Factory\TodoFactory;
 use PHPUnit\Framework\TestCase;
@@ -67,6 +68,13 @@ class TodoFactoryTest extends TestCase
             'STATUS:IN-PROCESS',
             'PERCENT-COMPLETE:50',
         ]);
+    }
+
+    public function testTodoUrlPreservesUriDelimiters(): void
+    {
+        $todo = (new Todo())->setUrl(new Uri('https://example.com/a;b?q=1,2'));
+
+        self::assertTodoRendersCorrect($todo, ['URL:https://example.com/a;b?q=1,2']);
     }
 
     public function testStartAndDueTimestampsRenderInUtc(): void

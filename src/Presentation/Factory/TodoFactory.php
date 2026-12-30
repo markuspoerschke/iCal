@@ -99,7 +99,7 @@ class TodoFactory
         }
 
         if ($todo->hasUrl()) {
-            yield new Property('URL', new TextValue($todo->getUrl()->getUri()));
+            yield new Property('URL', new UriValue($todo->getUrl()));
         }
 
         if ($todo->hasStart()) {

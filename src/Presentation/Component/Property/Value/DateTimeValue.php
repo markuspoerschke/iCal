@@ -24,9 +24,6 @@ final class DateTimeValue extends Value
     private const FORMAT = 'Ymd\\THis';
     private string $valueAsString;
 
-    /**
-     * @param Timestamp|DateTime $pointInTime
-     */
     public function __construct(PointInTime $pointInTime)
     {
         $this->valueAsString = $this->convertPointInTime($pointInTime);
