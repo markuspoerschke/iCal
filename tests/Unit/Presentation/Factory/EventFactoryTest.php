@@ -118,6 +118,20 @@ class EventFactoryTest extends TestCase
         );
     }
 
+    public function testStructuredLocationWithCommaAndSemicolon(): void
+    {
+        $location = (new Location('Velbert, NRW', 'Halle; West'))
+            ->withGeographicPosition(new GeographicPosition(51.34, 7.04));
+        $event = (new Event())->setLocation($location);
+
+        self::assertEventRendersCorrect($event, [
+            'LOCATION:Velbert\\, NRW',
+            'GEO:51.340000;7.040000',
+            'X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS="Velbert, NRW";X-APPLE-RADI',
+            ' US=49;X-TITLE="Halle; West":geo:51.340000,7.040000',
+        ]);
+    }
+
     public function testSingleDayEvent()
     {
         $event = (new Event())->setOccurrence(new SingleDay(new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-12-24'))));
@@ -193,8 +207,51 @@ class EventFactoryTest extends TestCase
             ));
 
         self::assertEventRendersCorrect($event, [
-            'ORGANIZER;CN=Test Display Name;DIR=example://directory-entry;SENT-BY=mailto',
-            ' :sendby@example.com:mailto:test@example.com',
+            'ORGANIZER;CN=Test Display Name;DIR="example://directory-entry";SENT-BY="mai',
+            ' lto:sendby@example.com":mailto:test@example.com',
+        ]);
+    }
+
+    public function testOrganizerAndAttendeeWithReservedCharacters(): void
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(new EmailAddress('john?dev@example.org')))
+            ->addAttendee(new Attendee(new EmailAddress('john#dev@example.org')));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER:mailto:john%3Fdev@example.org',
+            'ATTENDEE:mailto:john%23dev@example.org',
+        ]);
+    }
+
+    public function testOrganizerWithReservedCharactersInSentBy(): void
+    {
+        $event = (new Event())
+            ->setOrganizer(new Organizer(
+                new EmailAddress('owner@example.org'),
+                sentBy: new EmailAddress('john&dev@example.org')
+            ));
+
+        self::assertEventRendersCorrect($event, [
+            'ORGANIZER;SENT-BY="mailto:john%26dev@example.org":mailto:owner@example.org',
+        ]);
+    }
+
+    public function testAttendeeQuotesEachMemberAndDelegateUri(): void
+    {
+        $attendee = (new Attendee(new EmailAddress('owner@example.org')))
+            ->addMember(new Member(new EmailAddress('john#dev@example.org')))
+            ->addMember(new Member(new EmailAddress('staff@example.org')))
+            ->addDelegatedTo(new EmailAddress('john?dev@example.org'))
+            ->addDelegatedTo(new EmailAddress('ben+tag@example.org'))
+            ->addDelegatedFrom(new EmailAddress('john&dev@example.org'))
+            ->addDelegatedFrom(new EmailAddress('eve@example.org'));
+
+        self::assertEventRendersCorrect((new Event())->addAttendee($attendee), [
+            'ATTENDEE;MEMBER="mailto:john%23dev@example.org","mailto:staff@example.org";',
+            ' DELEGATED-TO="mailto:john%3Fdev@example.org","mailto:ben+tag@example.org";',
+            ' DELEGATED-FROM="mailto:john%26dev@example.org","mailto:eve@example.org":ma',
+            ' ilto:owner@example.org',
         ]);
     }
 
@@ -377,6 +434,20 @@ class EventFactoryTest extends TestCase
         ]);
     }
 
+    public function testAttendeeNoRSVPSet()
+    {
+        $attendee = new Attendee(
+            new EmailAddress('test@example.com'),
+        );
+
+        $event = (new Event())
+            ->addAttendee($attendee);
+
+        self::assertEventRendersCorrect($event, [
+            'ATTENDEE:mailto:test@example.com',
+        ]);
+    }
+
     public function testAttendeeWithRSVP()
     {
         $attendee = new Attendee(
@@ -390,6 +461,22 @@ class EventFactoryTest extends TestCase
 
         self::assertEventRendersCorrect($event, [
             'ATTENDEE;RSVP=TRUE:mailto:test@example.com',
+        ]);
+    }
+
+    public function testAttendeeWithoutRSVP()
+    {
+        $attendee = new Attendee(
+            new EmailAddress('test@example.com'),
+        );
+
+        $attendee->setResponseNeededFromAttendee(false);
+
+        $event = (new Event())
+            ->addAttendee($attendee);
+
+        self::assertEventRendersCorrect($event, [
+            'ATTENDEE;RSVP=FALSE:mailto:test@example.com',
         ]);
     }
 
@@ -509,6 +596,19 @@ class EventFactoryTest extends TestCase
         ]);
     }
 
+    public function testEventUrlAndAttachmentPreserveUriDelimiters(): void
+    {
+        $uri = new Uri('https://example.com/a;b,c');
+        $event = (new Event())
+            ->setUrl($uri)
+            ->addAttachment(new Attachment($uri));
+
+        self::assertEventRendersCorrect($event, [
+            'URL:https://example.com/a;b,c',
+            'ATTACH:https://example.com/a;b,c',
+        ]);
+    }
+
     public function testEventWithOneCategory()
     {
         $category = new Category('category');
@@ -534,6 +634,17 @@ class EventFactoryTest extends TestCase
                 'CATEGORIES:category 1,category 2',
             ]
         );
+    }
+
+    public function testEventWithCommaInCategoryName(): void
+    {
+        $event = (new Event())
+            ->addCategory(new Category('Sales, Europe'))
+            ->addCategory(new Category('IT'));
+
+        self::assertEventRendersCorrect($event, [
+            'CATEGORIES:Sales\\, Europe,IT',
+        ]);
     }
 
     public function testEventWithCancelledStatus(): void

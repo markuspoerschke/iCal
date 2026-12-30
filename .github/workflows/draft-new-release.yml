@@ -4,29 +4,37 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "The version you want to release"
-        required: true
-      target_branch:
-        description: "The target branch for the new version"
-        default: "2.x"
+        description: "Release version (e.g. 2.20.0)"
+        type: string
         required: true
 
 jobs:
   draft-new-release:
     name: Draft a new release
+    if: github.ref == 'refs/heads/2.x'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - name: Validate release version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a stable version for the 2.x branch (e.g. 2.20.0)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.inputs.target_branch }}
-          token: ${{ secrets.PAT }}
+          persist-credentials: false
 
       - name: Update changelog
-        uses: thomaseizinger/keep-a-changelog-new-release@3.1.0
+        uses: thomaseizinger/keep-a-changelog-new-release@f62c3c390716df5af712ba5d94f4f4a8efc1306d # 3.1.0
         with:
-          version: ${{ github.event.inputs.version }}
+          tag: ${{ inputs.version }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
 
@@ -35,32 +43,46 @@ jobs:
         shell: bash
 
       - name: Install dependencies
-        run: yarn install --immutable
+        run: yarn install --immutable --mode=skip-build
 
       - name: Fix code style
         run: yarn prettier --write CHANGELOG.md
 
-      - run: git checkout -b release/${{ github.event.inputs.version }}
+      - name: Commit and push the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          ref="refs/heads/release/$VERSION"
+          existing=$(git -c 'credential.helper=!gh auth git-credential' ls-remote --heads origin "$ref")
+          if [[ -n "$existing" ]]; then
+            echo "::error::Branch release/$VERSION already exists. If only PR creation failed, re-run the failed job."
+            exit 1
+          fi
 
-      - uses: stefanzweifel/git-auto-commit-action@v7.2.0
-        with:
-          branch: release/${{ github.event.inputs.version }}
-          commit_user_name: Markus Poerschke (Bot)
-          commit_user_email: markus+githubbot@poerschke.nrw
-          commit_message: Release ${{ github.event.inputs.version }}
-          file_pattern: CHANGELOG.md
+          git config user.name "Markus Poerschke (Bot)"
+          git config user.email "markus+githubbot@poerschke.nrw"
+          git commit -m "Release $VERSION" -- CHANGELOG.md
 
+          # Branch rules must allow GITHUB_TOKEN to create release/*.
+          # The empty lease prevents updating a branch created after the check.
+          git -c 'credential.helper=!gh auth git-credential' push --force-with-lease="$ref:" origin "HEAD:$ref"
+
+  create-pull-request:
+    needs: draft-new-release
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: prod
+      deployment: false
+    steps:
       - name: Create pull request
-        uses: thomaseizinger/create-pull-request@1.4.0
-        with:
-          head: release/${{ github.event.inputs.version }}
-          base: ${{ github.event.inputs.target_branch }}
-          title: Release version ${{ github.event.inputs.version }}
-          reviewers: ${{ github.actor }}
-          body: |
-            Hi @${{ github.actor }}!
-
-            This PR was created in response to a manual trigger of the release workflow here: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}.
-            I've updated the changelog: ${{ steps.make-commit.outputs.commit }}.
-            Merging this PR will create a GitHub release.
-          github_token: ${{ secrets.PAT }}
+        env:
+          # PRs opened with GITHUB_TOKEN require manual approval to run CI.
+          GH_TOKEN: ${{ secrets.PAT }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh pr create --repo "$GITHUB_REPOSITORY" \
+            --base "$GITHUB_REF_NAME" --head "release/$VERSION" \
+            --title "Release version $VERSION" --reviewer "$GITHUB_ACTOR" \
+            --body "Merging this PR will publish $VERSION. [Release workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

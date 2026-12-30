@@ -11,19 +11,16 @@
 
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
-use Eluceo\iCal\Domain\ValueObject\Uri;
+use Override;
 
+/**
+ * @deprecated use UriValue instead
+ */
 class QuotedUriValue extends UriValue
 {
-    private string $uri;
-
-    public function __construct(Uri $url)
-    {
-        $this->uri = $url->getUri();
-    }
-
+    #[Override]
     public function __toString(): string
     {
-        return '"' . $this->uri . '"';
+        return '"' . parent::__toString() . '"';
     }
 }

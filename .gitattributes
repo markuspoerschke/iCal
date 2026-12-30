@@ -11,12 +11,12 @@
 /.prettierignore export-ignore
 /composer.lock export-ignore
 /CONTRIBUTING.md export-ignore
-/dangerfile.js export-ignore
 /inflection.json export-ignore
 /Makefile export-ignore
 /package.json export-ignore
+/phpstan-baseline.neon export-ignore
+/phpstan.neon export-ignore
 /phpunit.xml.dist export-ignore
-/psalm.xml export-ignore
 /rulesets.xml export-ignore
 /UPGRADE.md export-ignore
 /yarn.lock export-ignore

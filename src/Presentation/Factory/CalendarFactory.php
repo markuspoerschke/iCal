@@ -46,7 +46,7 @@ class CalendarFactory
     {
         yield from $this->eventFactory->createComponents($calendar->getEvents());
         yield from $this->todoFactory->createComponents($calendar->getTodos());
-        yield from $this->timeZoneFactory->createComponents($calendar->getTimeZones());
+        yield from $this->timeZoneFactory->createComponents($calendar->getUniqueTimeZones());
     }
 
     /**

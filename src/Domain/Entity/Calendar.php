@@ -64,6 +64,7 @@ class Calendar
             return new EventsGenerator($events);
         }
 
+        /* @phpstan-ignore-next-line Even though the next line should not reachable, we keep the exception in case the types are not matching */
         throw new InvalidArgumentException('$events must be an array, an object implementing Iterator or an instance of Events.');
     }
 
@@ -169,5 +170,27 @@ class Calendar
         $this->todos[] = $todo;
 
         return $this;
+    }
+
+    /**
+     * Returns one time zone per unique time zone identifier, whose transitions
+     * are the chronological union of the transitions of all time zones sharing
+     * that identifier. The first transition added for an instant wins.
+     *
+     * @return list<TimeZone>
+     */
+    public function getUniqueTimeZones(): array
+    {
+        $timeZonesById = [];
+        foreach ($this->timeZones as $timeZone) {
+            $timeZonesById[$timeZone->getTimeZoneId()][] = $timeZone;
+        }
+
+        $uniqueTimeZones = [];
+        foreach ($timeZonesById as $timeZones) {
+            $uniqueTimeZones[] = TimeZone::merge(...$timeZones);
+        }
+
+        return $uniqueTimeZones;
     }
 }

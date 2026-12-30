@@ -19,7 +19,6 @@ use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Parameter;
 use Eluceo\iCal\Presentation\Component\Property\Value\BooleanValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\ListValue;
-use Eluceo\iCal\Presentation\Component\Property\Value\QuotedUriValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\UriValue;
 use UnexpectedValueException;
@@ -32,9 +31,6 @@ class AttendeeFactory
     }
 
     /**
-     * @SuppressWarnings(PHPMD.NPathComplexity)
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-     *
      * @return array<Parameter>
      */
     private function getParameters(Attendee $attendee): array
@@ -48,7 +44,7 @@ class AttendeeFactory
         if ($attendee->hasMembers()) {
             $listAddressesEmail = [];
             foreach ($attendee->getMembers() as $member) {
-                $listAddressesEmail[] = new QuotedUriValue($member->getEmailAddress()->toUri());
+                $listAddressesEmail[] = new UriValue($member->getEmailAddress()->toUri());
             }
             $parameters[] = new Parameter('MEMBER', new ListValue($listAddressesEmail));
         }
@@ -62,13 +58,13 @@ class AttendeeFactory
         }
 
         if ($attendee->isRSVPenabled()) {
-            $parameters[] = new Parameter('RSVP', new BooleanValue(true));
+            $parameters[] = new Parameter('RSVP', new BooleanValue($attendee->getResponseNeededFromAttendee()));
         }
 
         if ($attendee->hasDelegatedTo()) {
             $listAddressesEmail = [];
             foreach ($attendee->getDelegatedTo() as $delegatedToAddress) {
-                $listAddressesEmail[] = new QuotedUriValue($delegatedToAddress->toUri());
+                $listAddressesEmail[] = new UriValue($delegatedToAddress->toUri());
             }
             $parameters[] = new Parameter('DELEGATED-TO', new ListValue($listAddressesEmail));
         }
@@ -76,7 +72,7 @@ class AttendeeFactory
         if ($attendee->hasDelegatedFrom()) {
             $listAddressesEmail = [];
             foreach ($attendee->getDelegatedFrom() as $delegatedFromAddress) {
-                $listAddressesEmail[] = new QuotedUriValue($delegatedFromAddress->toUri());
+                $listAddressesEmail[] = new UriValue($delegatedFromAddress->toUri());
             }
             $parameters[] = new Parameter('DELEGATED-FROM', new ListValue($listAddressesEmail));
         }
@@ -84,7 +80,7 @@ class AttendeeFactory
         if ($attendee->hasSentBy()) {
             $listAddressesEmail = [];
             foreach ($attendee->getSentBy() as $sentByAddress) {
-                $listAddressesEmail[] = new QuotedUriValue($sentByAddress->toUri());
+                $listAddressesEmail[] = new UriValue($sentByAddress->toUri());
             }
             $parameters[] = new Parameter('SENT-BY', new ListValue($listAddressesEmail));
         }
@@ -94,7 +90,7 @@ class AttendeeFactory
         }
 
         if ($attendee->hasDirectoryEntryReference()) {
-            $parameters[] = new Parameter('DIR', new QuotedUriValue($attendee->getDirectoryEntryReference()));
+            $parameters[] = new Parameter('DIR', new UriValue($attendee->getDirectoryEntryReference()));
         }
 
         if ($attendee->hasLanguage()) {

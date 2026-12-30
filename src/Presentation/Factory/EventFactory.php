@@ -38,9 +38,6 @@ use Eluceo\iCal\Presentation\Component\Property\Value\UriValue;
 use Generator;
 use UnexpectedValueException;
 
-/**
- * @SuppressWarnings("CouplingBetweenObjects")
- */
 class EventFactory
 {
     private AlarmFactory $alarmFactory;
@@ -78,9 +75,6 @@ class EventFactory
 
     /**
      * @return Generator<Property>
-     *
-     * @SuppressWarnings(PHPMD.NPathComplexity)
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     protected function getProperties(Event $event): Generator
     {
@@ -106,7 +100,7 @@ class EventFactory
         }
 
         if ($event->hasUrl()) {
-            yield new Property('URL', new TextValue($event->getUrl()->getUri()));
+            yield new Property('URL', new UriValue($event->getUrl()));
         }
 
         if ($event->hasOccurrence()) {

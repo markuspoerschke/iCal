@@ -14,12 +14,13 @@ jobs:
         php-version:
           - "8.4"
           - "8.5"
+          - "8.6"
 
     steps:
       - name: "Checkout"
-        uses: "actions/checkout@v7"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
 
@@ -28,7 +29,7 @@ jobs:
         shell: bash
 
       - name: "Install PHP with extensions"
-        uses: "shivammathur/setup-php@v2"
+        uses: "shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a" # 2.41.0
         with:
           php-version: ${{ matrix.php-version }}
 
@@ -37,14 +38,13 @@ jobs:
         run: 'echo "directory=$(composer config cache-dir)" >> $GITHUB_OUTPUT'
 
       - name: "Cache dependencies installed with composer"
-        uses: "actions/cache@v6"
+        uses: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9" # v6.1.0
         with:
           path: "${{ steps.determine-composer-cache-directory.outputs.directory }}"
           key: "php-${{ matrix.php-version }}-composer-cache"
 
       - name: "Run tests"
         run: "make -j -O test test-prettier"
-
-      - name: "Send code coverage"
-        if: ${{ matrix.php-version == '8.5' }}
-        uses: codecov/codecov-action@v7
+        env:
+          # PHP CS Fixer supports PHP syntax only up to 8.5 so far and refuses to run on newer versions.
+          PHP_CS_FIXER_IGNORE_ENV: ${{ matrix.php-version == '8.6' && '1' || '0' }}

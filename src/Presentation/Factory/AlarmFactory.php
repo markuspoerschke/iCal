@@ -28,9 +28,6 @@ use Eluceo\iCal\Presentation\Component\Property\Value\IntegerValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Generator;
 
-/**
- * @SuppressWarnings("CouplingBetweenObjects")
- */
 class AlarmFactory
 {
     public function createComponent(Alarm $alarm): Component

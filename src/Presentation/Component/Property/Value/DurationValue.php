@@ -27,7 +27,7 @@ final class DurationValue extends Value
     public function __toString(): string
     {
         $duration = $this->getNormalizedDateInterval();
-        $days = abs($duration->days);
+        $days = abs((int) $duration->days);
         $hours = abs($duration->h);
         $minutes = abs($duration->i);
         $seconds = abs($duration->s);
@@ -48,7 +48,9 @@ final class DurationValue extends Value
                 $durationAsString .= $hours . 'H';
             }
 
-            if ($minutes > 0) {
+            // RFC 5545 nests seconds inside minutes after hours (dur-hour = 1*DIGIT "H" [dur-minute]),
+            // so "0M" is required when hours and seconds are present but minutes are zero.
+            if ($minutes > 0 || ($hours > 0 && $seconds > 0)) {
                 $durationAsString .= $minutes . 'M';
             }
 
