@@ -8,33 +8,57 @@ on:
       - closed
 
 jobs:
-  release:
-    name: Publish new release
+  prepare:
+    name: Prepare release notes
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/')
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.changelog.outputs.description }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Extract version from branch name (for release branches)
+      - name: Validate release branch
+        id: version
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
-          BRANCH_NAME="${{ github.event.pull_request.head.ref }}"
-          VERSION=${BRANCH_NAME#release/}
+          if [[ ! "$BRANCH" =~ ^release/(2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
+            echo "::error::Expected a release branch such as release/2.20.0."
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
-          echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
 
       - name: Parse Changelog Entry
         id: changelog
         uses: coditory/changelog-parser@4f567c6914ee75eff434b4d946393dfd254f8f98 # v1.0.2
         with:
-          version: ${{ env.RELEASE_VERSION }}
+          version: ${{ steps.version.outputs.version }}
 
-      - name: Create Release
-        uses: thomaseizinger/create-release@fc01179794c6992c88cad2936c7d82804f5f7f93 # 2.0.0
-        with:
-          target_commitish: ${{ github.event.pull_request.merge_commit_sha }}
-          tag_name: ${{ env.RELEASE_VERSION }}
-          name: ${{ env.RELEASE_VERSION }}
-          body: ${{ steps.changelog.outputs.description }}
-          draft: false
-          prerelease: false
-          github_token: ${{ secrets.PAT }}
+  release:
+    name: Publish new release
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          : "${VERSION:?Missing release version}"
+          : "${NOTES:?Missing changelog entry}"
+          : "${MERGE_SHA:?Missing merge commit}"
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --target "$MERGE_SHA" --title "$VERSION" --notes "$NOTES"
