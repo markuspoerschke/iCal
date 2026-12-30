@@ -1,26 +1,48 @@
 name: Dependabot Auto-Approve
 
+# Run on the default branch so the bot can use prod without checking out PR code.
 on:
-  pull_request_target:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - ready_for_review
+  workflow_run:
+    workflows: ["Continuous Integration"]
+    types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   auto-approve:
-    if: github.actor == 'dependabot[bot]'
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    environment:
+      name: prod
+      deployment: false
     steps:
-      - name: Approve and enable auto-merge
+      - name: Approve the tested Dependabot commit and enable auto-merge
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.PAT }}
           GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gh pr review ${{ github.event.pull_request.number }} --approve -b "Auto approve for dependency updates"
-          gh pr merge ${{ github.event.pull_request.number }} --auto --squash
+          gh api "repos/$GH_REPO/commits/$HEAD_SHA" |
+            jq -e '.author.login == "dependabot[bot]" and .commit.verification.verified' > /dev/null
+
+          pr_number=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" |
+            jq -r '.[] | select(
+              .state == "open" and (.draft | not) and .base.ref == "2.x" and
+              .user.login == "dependabot[bot]" and .head.repo.full_name == env.GH_REPO and
+              .head.sha == env.HEAD_SHA
+            ) | .number')
+
+          if [[ ! "$pr_number" =~ ^[0-9]+$ ]]; then
+            echo "Expected exactly one open Dependabot PR matching the tested commit."
+            exit 0
+          fi
+
+          gh api --silent "repos/$GH_REPO/pulls/$pr_number/reviews" \
+            -f event=APPROVE -f commit_id="$HEAD_SHA"
+          gh pr merge "$pr_number" --auto --squash --match-head-commit "$HEAD_SHA"

@@ -17,6 +17,7 @@ use DateTimeZone as PhpDateTimeZone;
 use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
 use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
 use Eluceo\iCal\Util\FixedOffsetTimeZoneId;
+use InvalidArgumentException;
 
 class TimeZone
 {
@@ -105,6 +106,35 @@ class TimeZone
         }
 
         return $timeZone;
+    }
+
+    /**
+     * Merges the transitions of time zones with the same time zone identifier
+     * in chronological order. The first transition added for an instant wins.
+     * A single time zone is returned unchanged.
+     *
+     * @throws InvalidArgumentException when time zones with different identifiers are merged
+     */
+    public static function merge(self $first, self ...$others): self
+    {
+        if ($others === []) {
+            return $first;
+        }
+
+        $transitions = [];
+        foreach ([$first, ...$others] as $timeZone) {
+            if ($timeZone->getTimeZoneId() !== $first->getTimeZoneId()) {
+                throw new InvalidArgumentException('Cannot merge time zones with different identifiers.');
+            }
+
+            foreach ($timeZone->getTransitions() as $transition) {
+                $transitions[$transition->getFromDateTime()->getTimestamp()] ??= $transition;
+            }
+        }
+
+        ksort($transitions);
+
+        return (new self($first->getTimeZoneId()))->setTransitions(array_values($transitions));
     }
 
     public function getTimeZoneId(): string

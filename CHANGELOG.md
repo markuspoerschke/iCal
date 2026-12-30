@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Calling `TimeZone::createFromPhpDateTimeZone()` without an end date no longer evaluates time zone transitions until the end of the 64 bit timestamp range, which allocated gigabytes of memory. Transitions are now evaluated at most until 2100-01-01, so pass an explicit end date for events beyond that
 - Historical UTC offsets containing seconds (like the local mean time `+00:53:28`) are now rendered in full, so `TZOFFSETFROM` stays consistent with `DTSTART` (RFC 5545 section 3.3.9)
 - Fixed offset time zones like `+05:30` are now referenced with the synthetic, param text safe identifier `FixedOffset+0530`, as the TZID parameter only allows unquoted param text (RFC 5545 section 3.2.19). The identifier encodes the UTC offset of the time zone, including its time-second part, so different offsets never share an identifier. The matching VTIMEZONE component uses the same identifier
+- A time zone that is added to a calendar more than once is rendered as a single `VTIMEZONE` component whose transitions are merged, so no time zone information is lost; previously, duplicate components violated the uniqueness requirement of RFC 5545 section 3.6.5 [#804](https://github.com/markuspoerschke/iCal/pull/804)
 
 ## [2.19.0] - 2026-12-30
 

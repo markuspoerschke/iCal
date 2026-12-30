@@ -150,4 +150,26 @@ class Calendar
 
         return $this;
     }
+
+    /**
+     * Returns one time zone per unique time zone identifier, whose transitions
+     * are the chronological union of the transitions of all time zones sharing
+     * that identifier. The first transition added for an instant wins.
+     *
+     * @return list<TimeZone>
+     */
+    public function getUniqueTimeZones(): array
+    {
+        $timeZonesById = [];
+        foreach ($this->timeZones as $timeZone) {
+            $timeZonesById[$timeZone->getTimeZoneId()][] = $timeZone;
+        }
+
+        $uniqueTimeZones = [];
+        foreach ($timeZonesById as $timeZones) {
+            $uniqueTimeZones[] = TimeZone::merge(...$timeZones);
+        }
+
+        return $uniqueTimeZones;
+    }
 }

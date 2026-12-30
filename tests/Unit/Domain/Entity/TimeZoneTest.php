@@ -19,6 +19,7 @@ use Eluceo\iCal\Domain\ValueObject\TimeZoneTransition;
 use Eluceo\iCal\Presentation\ContentLine;
 use Eluceo\iCal\Presentation\Factory\TimeZoneFactory;
 use Generator;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class TimeZoneTest extends TestCase
@@ -342,5 +343,83 @@ class TimeZoneTest extends TestCase
         self::assertSame($expectedOffsetFrom, $transition->getOffsetFrom());
         self::assertSame($expectedOffsetTo, $transition->getOffsetTo());
         self::assertSame($expectedTimeZoneName, $transition->getTimeZoneName());
+    }
+
+    public function testMergeReturnsSingleTimeZoneUnchanged(): void
+    {
+        $timeZone = (new TimeZone('Custom/Zone'))
+            ->addTransition(
+                new TimeZoneTransition(
+                    TimeZoneTransitionType::STANDARD(),
+                    new DateTimeImmutable('2026-01-01 00:00:00'),
+                    3600,
+                    3600,
+                    'CET'
+                )
+            )
+        ;
+
+        self::assertSame($timeZone, TimeZone::merge($timeZone));
+    }
+
+    public function testMergeSortsTransitionsChronologicallyAndKeepsFirstTransitionPerInstant(): void
+    {
+        $first = (new TimeZone('Custom/Zone'))
+            ->addTransition(
+                new TimeZoneTransition(
+                    TimeZoneTransitionType::DAYLIGHT(),
+                    new DateTimeImmutable('2026-03-29 01:00:00'),
+                    3600,
+                    7200,
+                    'CEST'
+                )
+            )
+        ;
+        $second = (new TimeZone('Custom/Zone'))
+            ->addTransition(
+                new TimeZoneTransition(
+                    TimeZoneTransitionType::STANDARD(),
+                    new DateTimeImmutable('2025-10-26 03:00:00'),
+                    7200,
+                    3600,
+                    'CET'
+                )
+            )
+            ->addTransition(
+                new TimeZoneTransition(
+                    TimeZoneTransitionType::DAYLIGHT(),
+                    new DateTimeImmutable('2026-03-29 01:00:00'),
+                    3600,
+                    7200,
+                    'OTHER'
+                )
+            )
+        ;
+
+        $merged = TimeZone::merge($first, $second);
+
+        $mergedTransitions = $merged->getTransitions();
+
+        self::assertNotSame($first, $merged);
+        self::assertSame('Custom/Zone', $merged->getTimeZoneId());
+        self::assertSame(
+            ['2025-10-26 03:00:00', '2026-03-29 01:00:00'],
+            array_map(
+                static fn (TimeZoneTransition $transition): string => $transition->getFromDateTime()->format('Y-m-d H:i:s'),
+                $mergedTransitions
+            )
+        );
+        self::assertSame('CEST', end($mergedTransitions)->getTimeZoneName());
+    }
+
+    public function testMergeThrowsWhenMergingTimeZonesWithDifferentIdentifiers(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot merge time zones with different identifiers.');
+
+        TimeZone::merge(
+            new TimeZone('Europe/Berlin'),
+            new TimeZone('Europe/London')
+        );
     }
 }

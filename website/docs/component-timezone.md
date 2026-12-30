@@ -41,6 +41,10 @@ use Eluceo\iCal\Domain\ValueObject\DateTime;
 new TimeSpan(new DateTime($starTime, true), new DateTime($endTime, true));
 ```
 
+A time zone that is added to a calendar more than once is rendered as a single `VTIMEZONE` component whose transitions are merged, so the transitions of all added time zones are part of the rendered component and no time zone information is lost.
+
+Keep in mind that only the transitions of the given date ranges are merged: if the ranges do not cover complete years, the transitions in between are missing and the offsets of the merged component may appear inconsistent to strict validators. Add time zones that cover complete years to render a component that is valid for all dates.
+
 ## Recurrence rules
 
 Not implemented yet.
