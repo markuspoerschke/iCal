@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-30
+
 ### Deprecated
 
 - Specifying multiple SENT-BY addresses on an attendee is deprecated and will no longer be supported in 3.0, in accordance with RFC 5545 section 3.2.18. [#807](https://github.com/markuspoerschke/iCal/pull/807)
@@ -337,7 +339,8 @@ Please check the [upgrade guide](UPGRADE.md) on how to upgrade from version `0.*
 - **Breaking Change:** Changed signature of the `Event::setOrganizer` method. Now there is is only one parameter that must be an instance of `Property\Organizer`.
 - Updated install section in README.md [#54](https://github.com/markuspoerschke/iCal/pull/53)
 
-[unreleased]: https://github.com/markuspoerschke/iCal/compare/2.18.0...HEAD
+[unreleased]: https://github.com/markuspoerschke/iCal/compare/2.19.0...HEAD
+[2.19.0]: https://github.com/markuspoerschke/iCal/compare/2.18.0...2.19.0
 [2.18.0]: https://github.com/markuspoerschke/iCal/compare/2.17.0...2.18.0
 [2.17.0]: https://github.com/markuspoerschke/iCal/compare/2.16.0...2.17.0
 [2.16.0]: https://github.com/markuspoerschke/iCal/compare/2.15.0...2.16.0
