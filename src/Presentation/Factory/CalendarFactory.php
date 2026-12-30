@@ -43,7 +43,7 @@ class CalendarFactory
     protected function createCalendarComponents(Calendar $calendar): iterable
     {
         yield from $this->eventFactory->createComponents($calendar->getEvents());
-        yield from $this->timeZoneFactory->createComponents($calendar->getTimeZones());
+        yield from $this->timeZoneFactory->createComponents($calendar->getUniqueTimeZones());
     }
 
     /**
