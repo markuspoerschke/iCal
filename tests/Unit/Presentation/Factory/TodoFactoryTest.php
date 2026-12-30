@@ -69,6 +69,18 @@ class TodoFactoryTest extends TestCase
         ]);
     }
 
+    public function testStartAndDueTimestampsRenderInUtc(): void
+    {
+        $todo = (new Todo())
+            ->setStart(new Timestamp(new DateTimeImmutable('2030-12-24 09:00:00+01:00')))
+            ->setDue(new Timestamp(new DateTimeImmutable('2030-12-24 13:45:00+01:00')));
+
+        self::assertTodoRendersCorrect($todo, [
+            'DTSTART:20301224T080000Z',
+            'DUE:20301224T124500Z',
+        ]);
+    }
+
     private static function assertTodoRendersCorrect(Todo $todo, array $expected): void
     {
         $component = (string) (new TodoFactory())->createComponent($todo);
