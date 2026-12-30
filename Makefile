@@ -6,7 +6,7 @@ export PHP_CS_FIXER_IGNORE_ENV=1
 MAKEFLAGS += --warn-undefined-variables
 SHELL := bash
 PATH := $(CURDIR)/vendor/bin:$(PATH)
-PSALM_FLAGS ?=
+PHPSTAN_FLAGS ?=
 PHPUNIT_FLAGS ?=
 INFECTION_FLAGS ?=
 
@@ -18,18 +18,25 @@ help:
 	@echo '  fix                 Fixes composer.json and code style'
 	@echo '  fix-prettier        Fix code style of non PHP files (not included in "fix" target)'
 	@echo '  test                Execute all tests'
+	@echo '  test-phpstan        Run PHPStan'
 	@echo '  vendor              Installs composer vendor'
+	@echo '  phpstan-baseline.neon  Update the PHPStan baseline'
 
 .PHONY: test
-test: test-validate-composer test-code-style test-psalm test-phpunit test-examples test-composer-normalize test-infection test-prettier
+test: test-validate-composer test-code-style test-phpstan test-phpunit test-examples test-composer-normalize test-infection test-prettier
 
 .PHONY: test-code-style
 test-code-style: vendor
 	php-cs-fixer fix --dry-run --diff
 
-.PHONY: test-psalm
-test-psalm: vendor
-	php -v | grep -q 'PHP 8.3' && psalm -m --no-progress ${PSALM_FLAGS} || true
+.PHONY: test-phpstan
+test-phpstan: vendor
+	phpstan analyse --no-progress ${PHPSTAN_FLAGS}
+
+.PHONY: phpstand-baseline.neon phpstan-baseline.neon
+phpstand-baseline.neon: phpstan-baseline.neon
+phpstan-baseline.neon: vendor
+	phpstan analyse --no-progress --generate-baseline=$@ --allow-empty-baseline ${PHPSTAN_FLAGS}
 
 .PHONY: test-phpunit
 test-phpunit: vendor
