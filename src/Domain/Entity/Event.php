@@ -37,6 +37,7 @@ class Event
     private ?Location $location = null;
     private ?Organizer $organizer = null;
     private ?Timestamp $lastModified = null;
+    private ?RecurrenceRule $recurrenceRule = null;
     private ?EventStatus $status = null;
     private ?Transparency $transparency = null;
     private ?MsBusyStatus $msBusyStatus = null;
@@ -55,8 +56,6 @@ class Event
      * @var array<Attachment>
      */
     private array $attachments = [];
-
-    private ?RecurrenceRule $recurrenceRule = null;
 
     /**
      * @var array<Category>
@@ -285,6 +284,13 @@ class Event
         assert($this->recurrenceRule !== null);
 
         return $this->recurrenceRule;
+    }
+
+    public function unsetRecurrenceRule(): self
+    {
+        $this->recurrenceRule = null;
+
+        return $this;
     }
 
     public function addAttachment(Attachment $attachment): self

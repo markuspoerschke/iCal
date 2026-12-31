@@ -16,6 +16,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Presentation\Component\Property\Value;
+use Eluceo\iCal\Presentation\RecurrenceTokens;
 
 /**
  * @see https://tools.ietf.org/html/rfc5545#section-3.3.10
@@ -39,7 +40,7 @@ final class RecurrenceRuleValue extends Value
     {
         $parts = [];
 
-        $parts[] = 'FREQ=' . $this->recurrenceRule->getFrequency();
+        $parts[] = 'FREQ=' . array_search($this->recurrenceRule->getFrequency(), RecurrenceTokens::frequencies(), true);
 
         if ($this->recurrenceRule->getInterval() !== null) {
             $parts[] = 'INTERVAL=' . $this->recurrenceRule->getInterval();
@@ -54,7 +55,7 @@ final class RecurrenceRuleValue extends Value
         }
 
         if ($this->recurrenceRule->getWeekStartDay() !== null) {
-            $parts[] = 'WKST=' . $this->recurrenceRule->getWeekStartDay();
+            $parts[] = 'WKST=' . array_search($this->recurrenceRule->getWeekStartDay(), RecurrenceTokens::weekdays(), true);
         }
 
         if ($this->recurrenceRule->getByDay() !== null) {

@@ -11,6 +11,7 @@
 
 namespace Eluceo\iCal\Domain\ValueObject;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\Enum\RecurrenceWeekday;
@@ -35,7 +36,7 @@ final class RecurrenceRule
     private RecurrenceFrequency $frequency;
     private ?int $interval = null;
     private ?int $count = null;
-    private ?DateTimeInterface $until = null;
+    private ?DateTimeImmutable $until = null;
     private ?RecurrenceWeekday $weekStartDay = null;
 
     /** @var string[]|null */
@@ -127,7 +128,7 @@ final class RecurrenceRule
      */
     public function setUntil(DateTimeInterface $until): self
     {
-        $this->until = $until;
+        $this->until = DateTimeImmutable::createFromInterface($until);
         $this->count = null;
 
         return $this;

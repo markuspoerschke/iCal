@@ -11,6 +11,7 @@
 
 namespace Eluceo\iCal\Unit\Domain\ValueObject;
 
+use DateTime;
 use DateTimeImmutable;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
@@ -19,6 +20,15 @@ use PHPUnit\Framework\TestCase;
 
 class RecurrenceRuleTest extends TestCase
 {
+    public function testMutableCutoffIsCopied(): void
+    {
+        $until = new DateTime('2030-01-03 09:00 Europe/Berlin');
+        $rule = self::createRule()->setUntil($until);
+        $until->modify('+1 day');
+
+        self::assertSame('2030-01-03 09:00 Europe/Berlin', $rule->getUntil()->format('Y-m-d H:i e'));
+    }
+
     public function testSetCountClearsUntil(): void
     {
         $rule = self::createRule()

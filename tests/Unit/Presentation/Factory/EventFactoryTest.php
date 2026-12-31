@@ -790,6 +790,23 @@ class EventFactoryTest extends TestCase
         self::assertStringNotContainsString('TRANSP:', (string) (new EventFactory())->createComponent($event));
     }
 
+    public function testReplacingAndUnsettingTheRule(): void
+    {
+        $event = new Event();
+        $factory = new EventFactory();
+        $original = (string) $factory->createComponent($event);
+        self::assertFalse($event->hasRecurrenceRule());
+
+        $rule = new RecurrenceRule(RecurrenceFrequency::MONTHLY());
+        $event->setRecurrenceRule(new RecurrenceRule(RecurrenceFrequency::DAILY()))->setRecurrenceRule($rule);
+
+        self::assertSame($rule, $event->getRecurrenceRule());
+        self::assertEventRendersCorrect($event, ['RRULE:FREQ=MONTHLY']);
+        self::assertSame($event, $event->unsetRecurrenceRule());
+        self::assertFalse($event->hasRecurrenceRule());
+        self::assertSame($original, (string) $factory->createComponent($event));
+    }
+
     public function testEventWithYearlyRecurrenceRule(): void
     {
         $recurrenceRule = new RecurrenceRule(RecurrenceFrequency::YEARLY());

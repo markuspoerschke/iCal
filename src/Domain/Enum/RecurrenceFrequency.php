@@ -18,13 +18,6 @@ namespace Eluceo\iCal\Domain\Enum;
  */
 final class RecurrenceFrequency
 {
-    private string $value;
-
-    private function __construct(string $value)
-    {
-        $this->value = $value;
-    }
-
     private static ?self $secondly = null;
     private static ?self $minutely = null;
     private static ?self $hourly = null;
@@ -33,43 +26,42 @@ final class RecurrenceFrequency
     private static ?self $monthly = null;
     private static ?self $yearly = null;
 
+    private function __construct()
+    {
+    }
+
     public static function SECONDLY(): self
     {
-        return self::$secondly ??= new self('SECONDLY');
+        return self::$secondly ??= new self();
     }
 
     public static function MINUTELY(): self
     {
-        return self::$minutely ??= new self('MINUTELY');
+        return self::$minutely ??= new self();
     }
 
     public static function HOURLY(): self
     {
-        return self::$hourly ??= new self('HOURLY');
+        return self::$hourly ??= new self();
     }
 
     public static function DAILY(): self
     {
-        return self::$daily ??= new self('DAILY');
+        return self::$daily ??= new self();
     }
 
     public static function WEEKLY(): self
     {
-        return self::$weekly ??= new self('WEEKLY');
+        return self::$weekly ??= new self();
     }
 
     public static function MONTHLY(): self
     {
-        return self::$monthly ??= new self('MONTHLY');
+        return self::$monthly ??= new self();
     }
 
     public static function YEARLY(): self
     {
-        return self::$yearly ??= new self('YEARLY');
-    }
-
-    public function __toString(): string
-    {
-        return $this->value;
+        return self::$yearly ??= new self();
     }
 }

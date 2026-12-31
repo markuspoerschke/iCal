@@ -21,6 +21,27 @@ use PHPUnit\Framework\TestCase;
 
 class RecurrenceRuleValueTest extends TestCase
 {
+    /**
+     * @dataProvider provideTokens
+     */
+    public function testFrequencyAndWeekStartTokens(RecurrenceFrequency $frequency, RecurrenceWeekday $day, string $expected): void
+    {
+        $rule = (new RecurrenceRule($frequency))->setWeekStartDay($day);
+
+        self::assertSame($expected, (string) new RecurrenceRuleValue($rule));
+    }
+
+    public static function provideTokens(): iterable
+    {
+        yield [RecurrenceFrequency::SECONDLY(), RecurrenceWeekday::SUNDAY(), 'FREQ=SECONDLY;WKST=SU'];
+        yield [RecurrenceFrequency::MINUTELY(), RecurrenceWeekday::MONDAY(), 'FREQ=MINUTELY;WKST=MO'];
+        yield [RecurrenceFrequency::HOURLY(), RecurrenceWeekday::TUESDAY(), 'FREQ=HOURLY;WKST=TU'];
+        yield [RecurrenceFrequency::DAILY(), RecurrenceWeekday::WEDNESDAY(), 'FREQ=DAILY;WKST=WE'];
+        yield [RecurrenceFrequency::WEEKLY(), RecurrenceWeekday::THURSDAY(), 'FREQ=WEEKLY;WKST=TH'];
+        yield [RecurrenceFrequency::MONTHLY(), RecurrenceWeekday::FRIDAY(), 'FREQ=MONTHLY;WKST=FR'];
+        yield [RecurrenceFrequency::YEARLY(), RecurrenceWeekday::SATURDAY(), 'FREQ=YEARLY;WKST=SA'];
+    }
+
     public function testSimpleYearlyFrequency(): void
     {
         $rule = new RecurrenceRule(RecurrenceFrequency::YEARLY());

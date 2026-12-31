@@ -18,13 +18,6 @@ namespace Eluceo\iCal\Domain\Enum;
  */
 final class RecurrenceWeekday
 {
-    private string $value;
-
-    private function __construct(string $value)
-    {
-        $this->value = $value;
-    }
-
     private static ?self $sunday = null;
     private static ?self $monday = null;
     private static ?self $tuesday = null;
@@ -33,43 +26,42 @@ final class RecurrenceWeekday
     private static ?self $friday = null;
     private static ?self $saturday = null;
 
+    private function __construct()
+    {
+    }
+
     public static function SUNDAY(): self
     {
-        return self::$sunday ??= new self('SU');
+        return self::$sunday ??= new self();
     }
 
     public static function MONDAY(): self
     {
-        return self::$monday ??= new self('MO');
+        return self::$monday ??= new self();
     }
 
     public static function TUESDAY(): self
     {
-        return self::$tuesday ??= new self('TU');
+        return self::$tuesday ??= new self();
     }
 
     public static function WEDNESDAY(): self
     {
-        return self::$wednesday ??= new self('WE');
+        return self::$wednesday ??= new self();
     }
 
     public static function THURSDAY(): self
     {
-        return self::$thursday ??= new self('TH');
+        return self::$thursday ??= new self();
     }
 
     public static function FRIDAY(): self
     {
-        return self::$friday ??= new self('FR');
+        return self::$friday ??= new self();
     }
 
     public static function SATURDAY(): self
     {
-        return self::$saturday ??= new self('SA');
-    }
-
-    public function __toString(): string
-    {
-        return $this->value;
+        return self::$saturday ??= new self();
     }
 }

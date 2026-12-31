@@ -25,24 +25,16 @@ class RecurrenceWeekdayTest extends TestCase
     }
 
     /**
-     * @dataProvider provideWeekdays
-     */
-    public function testStringRepresentation(string $method, string $expected): void
-    {
-        self::assertSame($expected, (string) RecurrenceWeekday::{$method}());
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
     public static function provideWeekdays(): iterable
     {
-        yield 'SUNDAY' => ['SUNDAY', 'SU'];
-        yield 'MONDAY' => ['MONDAY', 'MO'];
-        yield 'TUESDAY' => ['TUESDAY', 'TU'];
-        yield 'WEDNESDAY' => ['WEDNESDAY', 'WE'];
-        yield 'THURSDAY' => ['THURSDAY', 'TH'];
-        yield 'FRIDAY' => ['FRIDAY', 'FR'];
-        yield 'SATURDAY' => ['SATURDAY', 'SA'];
+        yield 'SUNDAY' => ['SUNDAY'];
+        yield 'MONDAY' => ['MONDAY'];
+        yield 'TUESDAY' => ['TUESDAY'];
+        yield 'WEDNESDAY' => ['WEDNESDAY'];
+        yield 'THURSDAY' => ['THURSDAY'];
+        yield 'FRIDAY' => ['FRIDAY'];
+        yield 'SATURDAY' => ['SATURDAY'];
     }
 }

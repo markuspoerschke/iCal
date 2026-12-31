@@ -25,14 +25,6 @@ class RecurrenceFrequencyTest extends TestCase
     }
 
     /**
-     * @dataProvider provideFrequencies
-     */
-    public function testStringRepresentation(string $method): void
-    {
-        self::assertSame($method, (string) RecurrenceFrequency::{$method}());
-    }
-
-    /**
      * @return iterable<string, array{string}>
      */
     public static function provideFrequencies(): iterable
