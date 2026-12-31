@@ -39,6 +39,7 @@ use Eluceo\iCal\Domain\ValueObject\Member;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
 use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
+use Eluceo\iCal\Domain\ValueObject\PointInTime;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Domain\ValueObject\SingleDay;
 use Eluceo\iCal\Domain\ValueObject\StartOnly;
@@ -843,7 +844,7 @@ class EventFactoryTest extends TestCase
     public function testEventWithSingleDayOccurrenceRendersUntilAsDate(): void
     {
         $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59', new DateTimeZone('UTC')));
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31 UTC')));
 
         $event = (new Event())
             ->setOccurrence(new SingleDay(new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-01'))))
@@ -859,7 +860,7 @@ class EventFactoryTest extends TestCase
     public function testEventWithMultiDayOccurrenceRendersUntilAsDate(): void
     {
         $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::WEEKLY()))
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59', new DateTimeZone('UTC')));
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31 UTC')));
 
         $event = (new Event())
             ->setOccurrence(new MultiDay(
@@ -879,7 +880,7 @@ class EventFactoryTest extends TestCase
     public function testEventWithTimeSpanOccurrenceRendersUntilAsDateTime(): void
     {
         $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59', new DateTimeZone('UTC')));
+            ->setUntil(new Timestamp(new DateTimeImmutable('2030-12-31 23:59:59 UTC')));
 
         $event = (new Event())
             ->setOccurrence(new TimeSpan(
@@ -898,7 +899,7 @@ class EventFactoryTest extends TestCase
     /**
      * @dataProvider provideCutoffs
      */
-    public function testCutoffMatchesStart(Occurrence $occurrence, DateTimeImmutable $until, string $expected): void
+    public function testCutoffMatchesStart(Occurrence $occurrence, PointInTime $until, string $expected): void
     {
         $event = (new Event())
             ->setRecurrenceRule((new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil($until))
@@ -912,18 +913,19 @@ class EventFactoryTest extends TestCase
     {
         $start = new DateTimeImmutable('2030-01-01 09:00 Europe/Berlin');
         $until = $start->modify('+2 days');
-        yield 'single day' => [new SingleDay(new Date($start)), $until, '20300103'];
-        yield 'multiple days' => [new MultiDay(new Date($start), new Date($start->modify('+1 day'))), $until, '20300103'];
+        yield 'single day' => [new SingleDay(new Date($start)), new Date($until), '20300103'];
+        yield 'multiple days' => [new MultiDay(new Date($start), new Date($start->modify('+1 day'))), new Date($until), '20300103'];
 
         foreach ([false, true] as $zoned) {
             $begin = new DateTime($start, $zoned);
+            $cutoff = new DateTime($until, $zoned);
             $expected = $zoned ? '20300103T080000Z' : '20300103T090000';
-            yield [new StartOnly($begin), $until, $expected];
-            yield [new TimeSpan($begin, new DateTime($start->modify('+1 hour'), $zoned)), $until, $expected];
+            yield [new StartOnly($begin), $cutoff, $expected];
+            yield [new TimeSpan($begin, new DateTime($start->modify('+1 hour'), $zoned)), $cutoff, $expected];
         }
 
-        yield 'explicit UTC' => [new StartOnly(new DateTime($start->setTimezone(new DateTimeZone('UTC')), true)), $until, '20300103T080000Z'];
-        yield 'summer time' => [new StartOnly(new DateTime($start, true)), $until->modify('+6 months'), '20300703T070000Z'];
+        yield 'explicit UTC' => [new StartOnly(new DateTime($start->setTimezone(new DateTimeZone('UTC')), true)), new Timestamp($until), '20300103T080000Z'];
+        yield 'summer time' => [new StartOnly(new DateTime($start, true)), new DateTime($until->modify('+6 months'), true), '20300703T070000Z'];
     }
 
     /**
@@ -949,7 +951,7 @@ class EventFactoryTest extends TestCase
     public function testEventWithoutOccurrenceRendersUntilAsDateTime(): void
     {
         $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59', new DateTimeZone('UTC')));
+            ->setUntil(new Timestamp(new DateTimeImmutable('2030-12-31 23:59:59 UTC')));
 
         $event = (new Event())->setRecurrenceRule($recurrenceRule);
 

@@ -11,9 +11,9 @@
 
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
-use DateTimeImmutable;
 use Eluceo\iCal\Domain\ValueObject\Date;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
+use Eluceo\iCal\Domain\ValueObject\PointInTime;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Presentation\Component\Property\Value;
@@ -46,7 +46,7 @@ final class RecurrenceRuleValue extends Value
         }
 
         if ($rule->getUntil() !== null) {
-            $parts[] = 'UNTIL=' . $this->formatUntil($rule->getUntil(), $start);
+            $parts[] = 'UNTIL=' . $this->formatUntil($rule->getUntil());
         }
 
         if ($rule->getWeekStartDay() !== null) {
@@ -81,17 +81,16 @@ final class RecurrenceRuleValue extends Value
         return $this->value;
     }
 
-    private function formatUntil(DateTimeImmutable|Date|DateTime $until, Date|DateTime|null $start): Value
+    private function formatUntil(PointInTime $until): Value
     {
-        if ($until instanceof Date || $until instanceof DateTime) {
-            $start ??= $until;
-            $until = $until->getDateTime();
+        if ($until instanceof Date) {
+            return new DateValue($until);
         }
 
-        return match (true) {
-            $start instanceof Date => new DateValue(new Date($until)),
-            $start instanceof DateTime && !$start->hasDateTimeZone() => new DateTimeValue(new DateTime($until, false)),
-            default => new DateTimeValue(new Timestamp($until)),
-        };
+        if ($until instanceof DateTime && $until->hasDateTimeZone()) {
+            $until = new Timestamp($until->getDateTime());
+        }
+
+        return new DateTimeValue($until);
     }
 }

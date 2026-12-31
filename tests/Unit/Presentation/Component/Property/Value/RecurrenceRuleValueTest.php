@@ -16,7 +16,9 @@ use DateTimeZone;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\Enum\RecurrenceWeekday;
 use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
+use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Presentation\Component\Property\Value\RecurrenceRuleValue;
 use PHPUnit\Framework\TestCase;
 
@@ -72,7 +74,7 @@ class RecurrenceRuleValueTest extends TestCase
     public function testDailyWithUntil(): void
     {
         $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil(self::createDateTime('2030-12-31 23:59:59'));
+            ->setUntil(new Timestamp(self::createDateTime('2030-12-31 23:59:59')));
         $value = new RecurrenceRuleValue($rule);
 
         self::assertSame('FREQ=DAILY;UNTIL=20301231T235959Z', (string) $value);
@@ -81,7 +83,7 @@ class RecurrenceRuleValueTest extends TestCase
     public function testUntilIsRenderedAsDateValue(): void
     {
         $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil(self::createDateTime('2030-12-31 23:59:59'));
+            ->setUntil(new Date(self::createDateTime('2030-12-31 23:59:59')));
         $value = new RecurrenceRuleValue($rule, new Date(self::createDateTime('2030-01-01 00:00:00')));
 
         self::assertSame('FREQ=DAILY;UNTIL=20301231', (string) $value);
@@ -91,7 +93,7 @@ class RecurrenceRuleValueTest extends TestCase
     {
         $until = self::createDateTime('2030-12-31 19:00:00', 'America/New_York');
 
-        $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil($until);
+        $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil(new Date($until));
 
         self::assertSame('FREQ=DAILY;UNTIL=20301231', (string) new RecurrenceRuleValue($rule, new Date(self::createDateTime('2030-01-01 00:00:00'))));
     }
@@ -160,7 +162,7 @@ class RecurrenceRuleValueTest extends TestCase
         $until = self::createDateTime('2030-12-31 19:00:00', 'America/New_York');
 
         $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
-            ->setUntil($until);
+            ->setUntil(new DateTime($until, true));
         $value = new RecurrenceRuleValue($rule);
 
         self::assertSame('FREQ=DAILY;UNTIL=20310101T000000Z', (string) $value);

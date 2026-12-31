@@ -272,7 +272,7 @@ $zone = new DateTimeZone('Europe/Berlin');
 $start = new DateTimeImmutable('2030-01-07 09:00', $zone);
 $rule = (new RecurrenceRule(RecurrenceFrequency::WEEKLY()))
     ->setByDay(['MO'])
-    ->setUntil(new DateTimeImmutable('2030-01-31 09:00', $zone));
+    ->setUntil(new DateTime(new DateTimeImmutable('2030-01-31 09:00', $zone), true));
 
 $event = (new Event())
     ->setSummary('Monday meeting')
@@ -296,13 +296,14 @@ echo (new CalendarFactory())->createCalendar($calendar);
 Excluding a meeting does not extend the count. With neither limit, the rule repeats indefinitely.
 Calling `setUntil()` clears `COUNT`, and `setCount()` clears `UNTIL`.
 
-When you pass a PHP date and time to `setUntil()`, the event start determines the output.
+Pass a `PointInTime` value to `setUntil()` that matches the event start.
+The table shows how the writer renders a cutoff of `$until = new DateTimeImmutable('2030-01-03 09:00 Europe/Berlin')`.
 
-| Start                                                        | Cutoff at 09:00 in Berlin on 3 January 2030 |
-| ------------------------------------------------------------ | ------------------------------------------- |
-| `SingleDay` or `MultiDay`                                    | `UNTIL=20300103`                            |
-| `TimeSpan` or `StartOnly` with `new DateTime($start, false)` | `UNTIL=20300103T090000`                     |
-| `TimeSpan` or `StartOnly` with `new DateTime($start, true)`  | `UNTIL=20300103T080000Z`                    |
+| Event start  | Argument to `setUntil()`                                | Output                   |
+| ------------ | ------------------------------------------------------- | ------------------------ |
+| All-day      | `new Date($until)`                                      | `UNTIL=20300103`         |
+| Floating     | `new DateTime($until, false)`                           | `UNTIL=20300103T090000`  |
+| UTC or zoned | `new DateTime($until, true)` or `new Timestamp($until)` | `UNTIL=20300103T080000Z` |
 
 A floating time keeps the same wall clock reading wherever the calendar is viewed.
 For UTC and time zone starts, the cutoff is an instant converted to UTC.

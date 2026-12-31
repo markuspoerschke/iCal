@@ -11,8 +11,6 @@
 
 namespace Eluceo\iCal\Domain\ValueObject;
 
-use DateTimeImmutable;
-use DateTimeInterface;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\Enum\RecurrenceWeekday;
 use InvalidArgumentException;
@@ -36,7 +34,7 @@ final class RecurrenceRule
     private RecurrenceFrequency $frequency;
     private ?int $interval = null;
     private ?int $count = null;
-    private DateTimeImmutable|Date|DateTime|null $until = null;
+    private ?PointInTime $until = null;
     private ?RecurrenceWeekday $weekStartDay = null;
 
     /** @var string[]|null */
@@ -115,21 +113,20 @@ final class RecurrenceRule
         return $this;
     }
 
-    public function getUntil(): DateTimeImmutable|Date|DateTime|null
+    public function getUntil(): ?PointInTime
     {
         return $this->until;
     }
 
     /**
-     * A PHP date takes its semantics from the event start. A Date or DateTime
-     * carries an explicit value type that must agree with the start.
+     * The cutoff must match the event start. A Timestamp represents an instant.
      *
      * COUNT and UNTIL must not occur in the same recurrence rule, therefore a
      * previously set COUNT value is discarded.
      */
-    public function setUntil(DateTimeInterface|Date|DateTime $until): self
+    public function setUntil(PointInTime $until): self
     {
-        $this->until = $until instanceof DateTimeInterface ? DateTimeImmutable::createFromInterface($until) : $until;
+        $this->until = $until;
         $this->count = null;
 
         return $this;
@@ -373,12 +370,14 @@ final class RecurrenceRule
             }
         }
 
-        if ($start !== null && ($this->until instanceof Date || $this->until instanceof DateTime)) {
+        if ($start !== null && $this->until !== null) {
             if (($this->until instanceof Date) !== ($start instanceof Date)) {
                 throw new InvalidArgumentException('UNTIL must have the same value type as DTSTART.');
             }
 
-            if ($start instanceof DateTime && $this->until instanceof DateTime && $start->hasDateTimeZone() !== $this->until->hasDateTimeZone()) {
+            $floatingStart = $start instanceof DateTime && !$start->hasDateTimeZone();
+            $floatingUntil = $this->until instanceof DateTime && !$this->until->hasDateTimeZone();
+            if ($floatingStart !== $floatingUntil) {
                 throw new InvalidArgumentException('UNTIL must be floating for a floating DTSTART and UTC for a zoned DTSTART.');
             }
         }

@@ -11,10 +11,13 @@
 
 namespace Eluceo\iCal\Unit\Domain\ValueObject;
 
-use DateTime;
+use DateTime as PhpDateTime;
 use DateTimeImmutable;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
+use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
+use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -22,17 +25,35 @@ class RecurrenceRuleTest extends TestCase
 {
     public function testMutableCutoffIsCopied(): void
     {
-        $until = new DateTime('2030-01-03 09:00 Europe/Berlin');
+        $dateTime = new PhpDateTime('2030-01-03 09:00 Europe/Berlin');
+        $until = new DateTime($dateTime, true);
         $rule = self::createRule()->setUntil($until);
-        $until->modify('+1 day');
+        $dateTime->modify('+1 day');
 
-        self::assertSame('2030-01-03 09:00 Europe/Berlin', $rule->getUntil()->format('Y-m-d H:i e'));
+        self::assertSame($until, $rule->getUntil());
+        self::assertSame('2030-01-03 09:00 Europe/Berlin', $rule->getUntil()->getDateTime()->format('Y-m-d H:i e'));
+    }
+
+    public function testTimestampCannotEndAnAllDaySeries(): void
+    {
+        $rule = self::createRule()->setUntil(new Timestamp());
+
+        $this->expectException(InvalidArgumentException::class);
+        $rule->validate(new Date());
+    }
+
+    public function testTimestampCannotEndAFloatingSeries(): void
+    {
+        $rule = self::createRule()->setUntil(new Timestamp());
+
+        $this->expectException(InvalidArgumentException::class);
+        $rule->validate(new DateTime(new DateTimeImmutable(), false));
     }
 
     public function testSetCountClearsUntil(): void
     {
         $rule = self::createRule()
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59'))
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31')))
             ->setCount(5);
 
         self::assertSame(5, $rule->getCount());
@@ -43,7 +64,7 @@ class RecurrenceRuleTest extends TestCase
     {
         $rule = self::createRule()
             ->setCount(5)
-            ->setUntil(new DateTimeImmutable('2030-12-31 23:59:59'));
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31')));
 
         self::assertNull($rule->getCount());
         self::assertNotNull($rule->getUntil());
