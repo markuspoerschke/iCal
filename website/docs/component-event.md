@@ -140,12 +140,13 @@ $event->setUrl($uri);
 
 ### Occurrence
 
-The occurrence property of an event defines, when the event takes place.
-There are currently three different types of occurrences possible:
+The occurrence property defines when an event takes place.
+Choose one of the following occurrence types.
 
 - [Single day](#single-day)
 - [Multi day](#multi-day)
 - [Timespan](#timespan)
+- [Start only](#start-only)
 
 #### Single day
 
@@ -216,6 +217,30 @@ $event->setOccurrence($occurrence);
 describes an event that takes place between 1pm and 2pm on 3rd of january 2020.
 
 For calendars which include [time zone data](./component-timezone), set the second argument of `DateTime` to `true` to include the time zone with the resulting timestamp.
+
+#### Start only
+
+Use `StartOnly` for a timed event with no explicit end or duration.
+For example, the following event marks a deadline at 12:15 UTC on 24 December 2030.
+
+```php
+use Eluceo\iCal\Domain\Entity\Event;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
+use Eluceo\iCal\Domain\ValueObject\StartOnly;
+
+$begin = new DateTime(new DateTimeImmutable('2030-12-24 12:15:00 UTC'), true);
+
+$event = new Event();
+$event->setSummary('Submission deadline');
+$event->setOccurrence(new StartOnly($begin));
+```
+
+The event has a `DATE-TIME` value for `DTSTART` and omits both `DTEND` and `DURATION`.
+Under [RFC 5545 section 3.6.1](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.6.1), it has zero duration.
+
+Use an alarm relative to the start or an absolute alarm.
+An alarm relative to the end requires `DTEND` or both `DTSTART` and `DURATION` under [RFC 5545 section 3.8.6.3](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.8.6.3).
+`EventFactory` throws an `InvalidArgumentException` when creating a component for a `StartOnly` event with such an alarm.
 
 ### Location
 

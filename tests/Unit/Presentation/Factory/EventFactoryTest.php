@@ -11,6 +11,7 @@
 
 namespace Unit\Presentation\Factory;
 
+use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Eluceo\iCal\Domain\Entity\Attendee;
@@ -20,6 +21,10 @@ use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\Enum\ParticipationStatus;
 use Eluceo\iCal\Domain\Enum\RoleType;
+use Eluceo\iCal\Domain\ValueObject\Alarm;
+use Eluceo\iCal\Domain\ValueObject\Alarm\AbsoluteDateTimeTrigger;
+use Eluceo\iCal\Domain\ValueObject\Alarm\AudioAction;
+use Eluceo\iCal\Domain\ValueObject\Alarm\RelativeTrigger;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
 use Eluceo\iCal\Domain\ValueObject\BinaryContent;
 use Eluceo\iCal\Domain\ValueObject\Category;
@@ -32,12 +37,14 @@ use Eluceo\iCal\Domain\ValueObject\Member;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
 use Eluceo\iCal\Domain\ValueObject\SingleDay;
+use Eluceo\iCal\Domain\ValueObject\StartOnly;
 use Eluceo\iCal\Domain\ValueObject\TimeSpan;
 use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Domain\ValueObject\UniqueIdentifier;
 use Eluceo\iCal\Domain\ValueObject\Uri;
 use Eluceo\iCal\Presentation\ContentLine;
 use Eluceo\iCal\Presentation\Factory\EventFactory;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class EventFactoryTest extends TestCase
@@ -167,6 +174,80 @@ class EventFactoryTest extends TestCase
             'DTSTART:20301224T121500',
             'DTEND:20301224T134500',
         ]);
+    }
+
+    public function testTimespanEventWithAlarmRelativeToEnd(): void
+    {
+        $begin = new DateTime(new DateTimeImmutable('2030-12-24 12:15:00'), false);
+        $end = new DateTime(new DateTimeImmutable('2030-12-24 13:45:00'), false);
+        $trigger = (new RelativeTrigger(new DateInterval('PT15M')))->withRelationToEnd();
+        $event = (new Event())
+            ->setOccurrence(new TimeSpan($begin, $end))
+            ->addAlarm(new Alarm(new AudioAction(), $trigger));
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART:20301224T121500',
+            'DTEND:20301224T134500',
+            'BEGIN:VALARM',
+            'ACTION:AUDIO',
+            'TRIGGER;RELATED=END:PT15M',
+            'END:VALARM',
+        ]);
+    }
+
+    public static function startOnlyProvider(): array
+    {
+        return [
+            'floating' => ['Europe/Berlin', false, 'DTSTART:20301224T121500'],
+            'UTC' => ['UTC', true, 'DTSTART:20301224T121500Z'],
+            'with time zone' => ['Europe/Berlin', true, 'DTSTART;TZID=Europe/Berlin:20301224T121500'],
+        ];
+    }
+
+    /**
+     * @dataProvider startOnlyProvider
+     */
+    public function testStartOnlyEvent(string $timeZone, bool $applyTimeZone, string $expected): void
+    {
+        $begin = new DateTime(new DateTimeImmutable('2030-12-24 12:15:00', new DateTimeZone($timeZone)), $applyTimeZone);
+        $event = (new Event())->setOccurrence(new StartOnly($begin));
+
+        self::assertEventRendersCorrect($event, [$expected]);
+    }
+
+    public function testStartOnlyEventWithStartRelativeAndAbsoluteAlarms(): void
+    {
+        $begin = new DateTime(new DateTimeImmutable('2030-12-24 12:15:00 UTC'), true);
+        $relative = new RelativeTrigger(new DateInterval('PT0S'));
+        $absolute = new AbsoluteDateTimeTrigger(new Timestamp(new DateTimeImmutable('2030-12-24 12:00:00 UTC')));
+        $event = (new Event())
+            ->setOccurrence(new StartOnly($begin))
+            ->addAlarm(new Alarm(new AudioAction(), $relative))
+            ->addAlarm(new Alarm(new AudioAction(), $absolute));
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART:20301224T121500Z',
+            'BEGIN:VALARM',
+            'ACTION:AUDIO',
+            'TRIGGER:PT0S',
+            'END:VALARM',
+            'BEGIN:VALARM',
+            'ACTION:AUDIO',
+            'TRIGGER;VALUE=DATE-TIME:20301224T120000Z',
+            'END:VALARM',
+        ]);
+    }
+
+    public function testStartOnlyEventRejectsAlarmRelativeToEnd(): void
+    {
+        $begin = new DateTime(new DateTimeImmutable('2030-12-24 12:15:00'), false);
+        $trigger = (new RelativeTrigger(new DateInterval('PT15M')))->withRelationToEnd();
+        $event = (new Event())
+            ->addAlarm(new Alarm(new AudioAction(), $trigger))
+            ->setOccurrence(new StartOnly($begin));
+
+        $this->expectException(InvalidArgumentException::class);
+        (new EventFactory())->createComponent($event);
     }
 
     public function testUrlAttachments()
