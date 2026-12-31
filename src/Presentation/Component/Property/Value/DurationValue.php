@@ -24,6 +24,13 @@ final class DurationValue extends Value
         $this->duration = $duration;
     }
 
+    public function isPositive(): bool
+    {
+        $duration = $this->getNormalizedDateInterval();
+
+        return $duration->invert === 0 && max($duration->days, $duration->h, $duration->i, $duration->s) > 0;
+    }
+
     public function __toString(): string
     {
         $duration = $this->getNormalizedDateInterval();

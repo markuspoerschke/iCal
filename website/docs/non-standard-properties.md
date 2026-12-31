@@ -23,7 +23,7 @@ The [`X-WR-CALNAME`](https://learn.microsoft.com/en-us/openspecs/exchange_server
 
 This property is not part of the iCalendar RFC, but it is used by some calendar clients.
 
-Use the `setCalName()` method to set this value.
+The `setCalName()` method sets both `X-WR-CALNAME` and the standard `NAME` property.
 
 ```php
 use Eluceo\iCal\Domain\Entity\Calendar;
@@ -38,7 +38,7 @@ The `X-WR-CALDESC` property specifies the display description of a calendar.
 
 This property is not part of the iCalendar RFC, but it is used by some calendar clients.
 
-Use the `setCalDescription()` method to set this value.
+The `setCalDescription()` method sets both `X-WR-CALDESC` and the standard `DESCRIPTION` property.
 
 ```php
 use Eluceo\iCal\Domain\Entity\Calendar;

@@ -47,6 +47,38 @@ $eventGenerator = function(): Generator {
 $calendar = new Calendar($eventGenerator());
 ```
 
+## Calendar name, description and refresh interval
+
+Use a name and description to help subscribers identify the calendar.
+The refresh interval suggests how long clients should wait between checks for updates.
+For example, the following calendar suggests a minimum of two hours between checks.
+
+```php
+use Eluceo\iCal\Domain\Entity\Calendar;
+
+$calendar = new Calendar();
+$calendar
+    ->setCalName('Team availability')
+    ->setCalDescription('Holidays and planned absences')
+    ->setRefreshInterval(new DateInterval('PT2H'));
+```
+
+The calendar includes the [RFC 7986](https://www.rfc-editor.org/rfc/rfc7986.html#section-5.1) properties and their legacy equivalents where available.
+
+```text
+NAME:Team availability
+X-WR-CALNAME:Team availability
+DESCRIPTION:Holidays and planned absences
+X-WR-CALDESC:Holidays and planned absences
+REFRESH-INTERVAL;VALUE=DURATION:PT2H
+```
+
+Pass a positive duration for [`REFRESH-INTERVAL`](https://www.rfc-editor.org/rfc/rfc7986.html#section-5.7).
+`CalendarFactory::createCalendar()` rejects zero and negative intervals.
+Clients may ignore the suggestion. For clients that use [`X-PUBLISHED-TTL`](./non-standard-properties.md#x-published-ttl), set it separately with `setPublishedTTL()`.
+
+To clear these values, call `unsetCalName()`, `unsetCalDescription()` or `setRefreshInterval(null)`.
+
 ## Scheduling method
 
 The optional `METHOD` property tells recipients what to do with a calendar, such as treating it as a meeting invitation or a cancellation.

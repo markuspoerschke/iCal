@@ -29,6 +29,7 @@ use Eluceo\iCal\Domain\ValueObject\UniqueIdentifier;
 use Eluceo\iCal\Presentation\ContentLine;
 use Eluceo\iCal\Presentation\Factory\CalendarFactory;
 use Generator;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class CalendarFactoryTest extends TestCase
@@ -78,6 +79,7 @@ class CalendarFactoryTest extends TestCase
             'VERSION:2.0',
             'CALSCALE:GREGORIAN',
             'METHOD:' . $value,
+            'NAME:Team Calendar',
             'X-WR-CALNAME:Team Calendar',
             'BEGIN:VEVENT',
             'UID:event1',
@@ -372,21 +374,106 @@ class CalendarFactoryTest extends TestCase
         self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
     }
 
+    public static function refreshIntervalProvider(): array
+    {
+        return [
+            [new DateInterval('P1W'), 'P7D'],
+            [new DateInterval('PT2H'), 'PT2H'],
+            [new DateInterval('PT30M'), 'PT30M'],
+        ];
+    }
+
+    /**
+     * @dataProvider refreshIntervalProvider
+     *
+     * @covers \Eluceo\iCal\Presentation\Factory\CalendarFactory::createCalendar
+     */
+    public function testRenderWithRefreshInterval(DateInterval $interval, string $value): void
+    {
+        $calendar = new Calendar();
+        $calendar->setRefreshInterval(new DateInterval('P1D'))
+            ->setRefreshInterval($interval);
+        $expected = implode(ContentLine::LINE_SEPARATOR, [
+            'BEGIN:VCALENDAR',
+            'PRODID:' . $calendar->getProductIdentifier(),
+            'VERSION:2.0',
+            'CALSCALE:GREGORIAN',
+            'REFRESH-INTERVAL;VALUE=DURATION:' . $value,
+            'END:VCALENDAR',
+            '',
+        ]);
+
+        self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    public static function invalidRefreshIntervalProvider(): array
+    {
+        $inverted = new DateInterval('PT1H');
+        $inverted->invert = 1;
+
+        return [
+            'zero' => [new DateInterval('PT0S')],
+            'inverted' => [$inverted],
+            'negative minutes' => [DateInterval::createFromDateString('-15 minutes')],
+        ];
+    }
+
+    /**
+     * @dataProvider invalidRefreshIntervalProvider
+     *
+     * @covers \Eluceo\iCal\Presentation\Factory\CalendarFactory::createCalendar
+     */
+    public function testRejectsInvalidRefreshInterval(DateInterval $interval): void
+    {
+        $calendar = (new Calendar())->setRefreshInterval($interval);
+
+        $this->expectException(InvalidArgumentException::class);
+        (new CalendarFactory())->createCalendar($calendar);
+    }
+
+    public function testRefreshIntervalIsCapturedWhenCreatingTheComponent(): void
+    {
+        $interval = new DateInterval('PT1S');
+        $calendar = (new Calendar())->setRefreshInterval($interval);
+        $factory = new CalendarFactory();
+        $component = $factory->createCalendar($calendar);
+
+        $interval->invert = 1;
+        self::assertStringContainsString('REFRESH-INTERVAL;VALUE=DURATION:PT1S', (string) $component);
+
+        $this->expectException(InvalidArgumentException::class);
+        $factory->createCalendar($calendar);
+    }
+
+    public function testRefreshIntervalIsIndependentOfPublishedTTL(): void
+    {
+        $calendar = new Calendar();
+        $calendar->setRefreshInterval(DateInterval::createFromDateString('1 day'))
+            ->setPublishedTTL(new DateInterval('PT2H'));
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertStringContainsString('REFRESH-INTERVAL;VALUE=DURATION:P1D', $rendered);
+        self::assertStringContainsString('X-PUBLISHED-TTL:PT2H', $rendered);
+    }
+
     /**
      * @covers \Eluceo\iCal\Presentation\Factory\CalendarFactory::createCalendar
      */
     public function testRenderWithCalNameAndDescription(): void
     {
         $calendar = new Calendar();
-        $calendar->setCalName('Team Calendar');
-        $calendar->setCalDescription('Team availability calendar');
+        $calendar->setCalName('Team, Europe');
+        $calendar->setCalDescription("Holidays; absences\nOffice closures");
         $expected = implode(ContentLine::LINE_SEPARATOR, [
             'BEGIN:VCALENDAR',
             'PRODID:' . $calendar->getProductIdentifier(),
             'VERSION:2.0',
             'CALSCALE:GREGORIAN',
-            'X-WR-CALNAME:Team Calendar',
-            'X-WR-CALDESC:Team availability calendar',
+            'NAME:Team\, Europe',
+            'X-WR-CALNAME:Team\, Europe',
+            'DESCRIPTION:Holidays\; absences\nOffice closures',
+            'X-WR-CALDESC:Holidays\; absences\nOffice closures',
             'END:VCALENDAR',
             '',
         ]);

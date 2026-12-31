@@ -28,6 +28,7 @@ class Calendar
     private ?string $calDescription = null;
 
     private ?DateInterval $publishedTTL = null;
+    private ?DateInterval $refreshInterval = null;
 
     private Events $events;
 
@@ -78,6 +79,18 @@ class Calendar
     public function setPublishedTTL(?DateInterval $ttl): self
     {
         $this->publishedTTL = $ttl;
+
+        return $this;
+    }
+
+    public function getRefreshInterval(): ?DateInterval
+    {
+        return $this->refreshInterval;
+    }
+
+    public function setRefreshInterval(?DateInterval $refreshInterval): self
+    {
+        $this->refreshInterval = $refreshInterval;
 
         return $this;
     }
@@ -139,6 +152,13 @@ class Calendar
         return $this->calName !== null;
     }
 
+    public function unsetCalName(): self
+    {
+        $this->calName = null;
+
+        return $this;
+    }
+
     public function getCalDescription(): string
     {
         assert($this->calDescription !== null);
@@ -156,6 +176,13 @@ class Calendar
     public function hasCalDescription(): bool
     {
         return $this->calDescription !== null;
+    }
+
+    public function unsetCalDescription(): self
+    {
+        $this->calDescription = null;
+
+        return $this;
     }
 
     public function getEvents(): Events

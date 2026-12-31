@@ -79,9 +79,27 @@ class CalendarTest extends TestCase
     }
 
     /**
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::getRefreshInterval
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::setRefreshInterval
+     */
+    public function testGetSetRefreshInterval(): void
+    {
+        $calendar = new Calendar();
+        self::assertNull($calendar->getRefreshInterval());
+
+        $interval = new DateInterval('P1W');
+        self::assertSame($calendar, $calendar->setRefreshInterval($interval));
+        self::assertSame($interval, $calendar->getRefreshInterval());
+
+        self::assertSame($calendar, $calendar->setRefreshInterval(null));
+        self::assertNull($calendar->getRefreshInterval());
+    }
+
+    /**
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::getCalName
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::setCalName
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::hasCalName
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::unsetCalName
      */
     public function testGetSetCalName(): void
     {
@@ -93,12 +111,16 @@ class CalendarTest extends TestCase
 
         self::assertTrue($calendar->hasCalName());
         self::assertSame('Team Calendar', $calendar->getCalName());
+
+        self::assertSame($calendar, $calendar->unsetCalName());
+        self::assertFalse($calendar->hasCalName());
     }
 
     /**
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::getCalDescription
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::setCalDescription
      * @covers \Eluceo\iCal\Domain\Entity\Calendar::hasCalDescription
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::unsetCalDescription
      */
     public function testGetSetCalDescription(): void
     {
@@ -110,6 +132,9 @@ class CalendarTest extends TestCase
 
         self::assertTrue($calendar->hasCalDescription());
         self::assertSame('Team availability calendar', $calendar->getCalDescription());
+
+        self::assertSame($calendar, $calendar->unsetCalDescription());
+        self::assertFalse($calendar->hasCalDescription());
     }
 
     /**
