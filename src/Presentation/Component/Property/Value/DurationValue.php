@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2024 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -27,16 +27,20 @@ final class DurationValue extends Value
     public function __toString(): string
     {
         $duration = $this->getNormalizedDateInterval();
+        $days = abs((int) $duration->days);
+        $hours = abs($duration->h);
+        $minutes = abs($duration->i);
+        $seconds = abs($duration->s);
+        if ($days + $hours + $minutes + $seconds === 0) {
+            return 'PT0S';
+        }
+
         $durationAsString = $duration->invert === 1 ? '-P' : 'P';
 
-        $days = abs($duration->days);
         if ($days > 0) {
             $durationAsString .= $days . 'D';
         }
 
-        $hours = abs($duration->h);
-        $minutes = abs($duration->i);
-        $seconds = abs($duration->s);
         if ($hours > 0 || $minutes > 0 || $seconds > 0) {
             $durationAsString .= 'T';
 
@@ -44,7 +48,9 @@ final class DurationValue extends Value
                 $durationAsString .= $hours . 'H';
             }
 
-            if ($minutes > 0) {
+            // RFC 5545 nests seconds inside minutes after hours (dur-hour = 1*DIGIT "H" [dur-minute]),
+            // so "0M" is required when hours and seconds are present but minutes are zero.
+            if ($minutes > 0 || ($hours > 0 && $seconds > 0)) {
                 $durationAsString .= $minutes . 'M';
             }
 

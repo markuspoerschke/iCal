@@ -8,55 +8,43 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         php-version:
-          - "7.4"
-          - "8.0"
-          - "8.1"
-          - "8.2"
-          - "8.3"
           - "8.4"
+          - "8.5"
+          - "8.6"
+
     steps:
       - name: "Checkout"
-        uses: "actions/checkout@v4"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: "Enable Corepack"
+        run: "corepack enable"
+        shell: bash
 
       - name: "Install PHP with extensions"
-        uses: "shivammathur/setup-php@v2"
+        uses: "shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a" # 2.41.0
         with:
           php-version: ${{ matrix.php-version }}
 
       - name: "Determine composer cache directory"
         id: "determine-composer-cache-directory"
-        run: 'echo "::set-output name=directory::$(composer config cache-dir)"'
+        run: 'echo "directory=$(composer config cache-dir)" >> $GITHUB_OUTPUT'
 
       - name: "Cache dependencies installed with composer"
-        uses: "actions/cache@v4.0.2"
+        uses: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9" # v6.1.0
         with:
           path: "${{ steps.determine-composer-cache-directory.outputs.directory }}"
           key: "php-${{ matrix.php-version }}-composer-cache"
 
-      - name: "Install lowest available packages for PHP 7.4, 8.0 and 8.1"
-        if: ${{ matrix.php-version == '7.4' || matrix.php-version == '8.0' || matrix.php-version == '8.1' }}
-        run: "composer up --prefer-lowest"
-
-      - name: "Install packages for PHP 8.4"
-        if: ${{ matrix.php-version == '8.4' }}
-        run: "composer install --ignore-platform-reqs"
-
-      - name: "Run tests (old PHP versions)"
-        if: ${{ matrix.php-version == '7.4' || matrix.php-version == '8.0' || matrix.php-version == '8.1' }}
-        run: "PHPUNIT_FLAGS=--no-coverage make test-phpunit test-psalm test-examples"
-
       - name: "Run tests"
-        if: ${{ matrix.php-version == '8.2' || matrix.php-version == '8.3' }}
-        run: "make -j -O test"
-
-      - name: "Run tests (PHP 8.4)"
-        if: ${{ matrix.php-version == '8.4' }}
-        run: "make -j -O test-phpunit test-examples"
-
-      - name: "Send code coverage"
-        if: ${{ matrix.php-version == '8.3' }}
-        uses: codecov/codecov-action@v4.5.0
+        run: "make -j -O test test-prettier"
+        env:
+          # PHP CS Fixer supports PHP syntax only up to 8.5 so far and refuses to run on newer versions.
+          PHP_CS_FIXER_IGNORE_ENV: ${{ matrix.php-version == '8.6' && '1' || '0' }}

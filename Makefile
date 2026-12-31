@@ -6,7 +6,7 @@ export PHP_CS_FIXER_IGNORE_ENV=1
 MAKEFLAGS += --warn-undefined-variables
 SHELL := bash
 PATH := $(CURDIR)/vendor/bin:$(PATH)
-PSALM_FLAGS ?=
+PHPSTAN_FLAGS ?=
 PHPUNIT_FLAGS ?=
 INFECTION_FLAGS ?=
 
@@ -18,18 +18,19 @@ help:
 	@echo '  fix                 Fixes composer.json and code style'
 	@echo '  fix-prettier        Fix code style of non PHP files (not included in "fix" target)'
 	@echo '  test                Execute all tests'
+	@echo '  test-phpstan        Run PHPStan'
 	@echo '  vendor              Installs composer vendor'
 
 .PHONY: test
-test: test-validate-composer test-code-style test-psalm test-phpunit test-examples test-composer-normalize test-phpmd test-infection
+test: test-validate-composer test-code-style test-phpstan test-phpunit test-examples test-composer-normalize test-infection test-prettier
 
 .PHONY: test-code-style
 test-code-style: vendor
 	php-cs-fixer fix --dry-run --diff
 
-.PHONY: test-psalm
-test-psalm: vendor
-	psalm -m --no-progress ${PSALM_FLAGS}
+.PHONY: test-phpstan
+test-phpstan: vendor
+	phpstan analyse --no-progress ${PHPSTAN_FLAGS}
 
 .PHONY: test-phpunit
 test-phpunit: vendor
@@ -56,14 +57,8 @@ test-composer-normalize: vendor
 test-composer-normalize:
 	composer normalize --dry-run --diff
 
-.PHONY: test-phpmd
-test-phpmd: vendor
-test-phpmd:
-	phpmd ./src text rulesets.xml
-
 .PHONY: test-prettier
-test-prettier:
-	yarn
+test-prettier: node_modules
 	npx prettier --check .
 
 vendor: composer.json composer.lock

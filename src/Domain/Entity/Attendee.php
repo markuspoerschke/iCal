@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2024 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -53,7 +53,7 @@ final class Attendee
     private array $sentBy = [];
 
     public function __construct(
-        EmailAddress $emailAddress
+        EmailAddress $emailAddress,
     ) {
         $this->emailAddress = $emailAddress;
     }
@@ -152,6 +152,13 @@ final class Attendee
         return $this->rsvp !== null;
     }
 
+    public function getResponseNeededFromAttendee(): bool
+    {
+        assert($this->rsvp !== null);
+
+        return $this->rsvp;
+    }
+
     public function setDisplayName(string $displayName): self
     {
         $this->displayName = $displayName;
@@ -213,6 +220,12 @@ final class Attendee
 
     public function addSentBy(EmailAddress $sentBy): self
     {
+        if ($this->hasSentBy()) {
+            // TODO 3.0: Enforce a single SENT-BY address and replace the
+            //  collection with a nullable EmailAddress.
+            trigger_deprecation('eluceo/ical', '2.19.0', 'Specifying multiple SENT-BY addresses is deprecated because RFC 5545 section 3.2.18 allows only one address. Adding multiple SENT-BY addresses will no longer be supported in 3.0.');
+        }
+
         $this->sentBy[] = $sentBy;
 
         return $this;

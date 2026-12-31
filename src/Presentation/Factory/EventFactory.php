@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2024 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -15,6 +15,7 @@ use DateInterval;
 use Eluceo\iCal\Domain\Collection\Events;
 use Eluceo\iCal\Domain\Entity\Event;
 use Eluceo\iCal\Domain\Enum\EventStatus;
+use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\ValueObject\Alarm;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
@@ -27,6 +28,7 @@ use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Parameter;
 use Eluceo\iCal\Presentation\Component\Property\Value\AppleLocationGeoValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\BinaryValue;
+use Eluceo\iCal\Presentation\Component\Property\Value\BooleanValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateTimeValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\GeoValue;
@@ -37,17 +39,17 @@ use Eluceo\iCal\Presentation\Component\Property\Value\UriValue;
 use Generator;
 use UnexpectedValueException;
 
-/**
- * @SuppressWarnings("CouplingBetweenObjects")
- */
 class EventFactory
 {
     private AlarmFactory $alarmFactory;
     private DateTimeFactory $dateTimeFactory;
     private AttendeeFactory $attendeeFactory;
 
-    public function __construct(AlarmFactory $alarmFactory = null, DateTimeFactory $dateTimeFactory = null, AttendeeFactory $attendeeFactory = null)
-    {
+    public function __construct(
+        ?AlarmFactory $alarmFactory = null,
+        ?DateTimeFactory $dateTimeFactory = null,
+        ?AttendeeFactory $attendeeFactory = null,
+    ) {
         $this->alarmFactory = $alarmFactory ?? new AlarmFactory();
         $this->dateTimeFactory = $dateTimeFactory ?? new DateTimeFactory();
         $this->attendeeFactory = $attendeeFactory ?? new AttendeeFactory();
@@ -74,9 +76,6 @@ class EventFactory
 
     /**
      * @return Generator<Property>
-     *
-     * @SuppressWarnings(PHPMD.NPathComplexity)
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     protected function getProperties(Event $event): Generator
     {
@@ -95,8 +94,14 @@ class EventFactory
             yield new Property('DESCRIPTION', new TextValue($event->getDescription()));
         }
 
+        if ($event->hasHtmlDescription()) {
+            yield new Property('X-ALT-DESC', new TextValue($event->getHtmlDescription()), [
+                new Parameter('FMTTYPE', new TextValue('text/html')),
+            ]);
+        }
+
         if ($event->hasUrl()) {
-            yield new Property('URL', new TextValue($event->getUrl()->getUri()));
+            yield new Property('URL', new UriValue($event->getUrl()));
         }
 
         if ($event->hasOccurrence()) {
@@ -123,6 +128,11 @@ class EventFactory
 
         if ($event->hasStatus()) {
             yield new Property('STATUS', $this->getEventStatusTextValue($event->getStatus()));
+        }
+
+        if ($event->hasMsBusyStatus()) {
+            yield new Property('X-MICROSOFT-CDO-BUSYSTATUS', $this->getEventMsBusyStatusTextValue($event->getMsBusyStatus()));
+            yield new Property('X-MICROSOFT-CDO-INTENDEDSTATUS', $this->getEventMsBusyStatusTextValue($event->getMsBusyStatus()));
         }
 
         foreach ($event->getAttachments() as $attachment) {
@@ -154,6 +164,8 @@ class EventFactory
                     new Parameter('VALUE', new TextValue('DATE')),
                 ]
             );
+            // see https://docs.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/0f262da6-c5fd-459e-9f18-145eba86b5d2
+            yield new Property('X-MICROSOFT-CDO-ALLDAYEVENT', new BooleanValue(true));
         }
 
         if ($occurrence instanceof MultiDay) {
@@ -172,6 +184,8 @@ class EventFactory
                     new Parameter('VALUE', new TextValue('DATE')),
                 ]
             );
+            // see https://docs.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/0f262da6-c5fd-459e-9f18-145eba86b5d2
+            yield new Property('X-MICROSOFT-CDO-ALLDAYEVENT', new BooleanValue(true));
         }
 
         if ($occurrence instanceof TimeSpan) {
@@ -279,5 +293,26 @@ class EventFactory
         }
 
         throw new UnexpectedValueException(sprintf('The enum %s resulted into an unknown status type value that is not yet implemented.', EventStatus::class));
+    }
+
+    private function getEventMsBusyStatusTextValue(MsBusyStatus $msBusyStatus): TextValue
+    {
+        if ($msBusyStatus === MsBusyStatus::FREE()) {
+            return new TextValue('FREE');
+        }
+
+        if ($msBusyStatus === MsBusyStatus::BUSY()) {
+            return new TextValue('BUSY');
+        }
+
+        if ($msBusyStatus === MsBusyStatus::TENTATIVE()) {
+            return new TextValue('TENTATIVE');
+        }
+
+        if ($msBusyStatus === MsBusyStatus::OOF()) {
+            return new TextValue('OOF');
+        }
+
+        throw new UnexpectedValueException(sprintf('The enum %s resulted into an unknown status type value that is not yet implemented.', MsBusyStatus::class));
     }
 }

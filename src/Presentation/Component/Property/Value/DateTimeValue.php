@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2024 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -24,9 +24,6 @@ final class DateTimeValue extends Value
     private const FORMAT = 'Ymd\\THis';
     private string $valueAsString;
 
-    /**
-     * @param Timestamp|DateTime $pointInTime
-     */
     public function __construct(PointInTime $pointInTime)
     {
         $this->valueAsString = $this->convertPointInTime($pointInTime);
