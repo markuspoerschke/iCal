@@ -31,7 +31,7 @@ final class RecurrenceRule
      * An optional signed ordinal (1 to 53 or -53 to -1) followed by a weekday
      * abbreviation.
      */
-    private const BY_DAY_PATTERN = '/\A[+-]?([1-9]|[1-4][0-9]|5[0-3])?(SU|MO|TU|WE|TH|FR|SA)\z/';
+    private const BY_DAY_PATTERN = '/\A(?:[+-]?(?:0?[1-9]|[1-4][0-9]|5[0-3]))?(SU|MO|TU|WE|TH|FR|SA)\z/';
 
     private RecurrenceFrequency $frequency;
     private ?int $interval = null;
@@ -115,7 +115,7 @@ final class RecurrenceRule
         return $this;
     }
 
-    public function getUntil(): ?DateTimeInterface
+    public function getUntil(): ?DateTimeImmutable
     {
         return $this->until;
     }
@@ -166,13 +166,15 @@ final class RecurrenceRule
     {
         $this->assertNotEmpty($days, 'BYDAY');
 
+        $validated = [];
         foreach ($days as $day) {
-            if (preg_match(self::BY_DAY_PATTERN, $day) !== 1) {
-                throw new InvalidArgumentException(sprintf('The value "%s" is not a valid BYDAY value.', $day));
+            if (!$this->isValidWeekday($day)) {
+                throw new InvalidArgumentException('Expected a weekday with an optional non-zero ordinal from -53 to 53 for BYDAY.');
             }
+            $validated[] = $day;
         }
 
-        $this->byDay = array_values($days);
+        $this->byDay = $validated;
 
         return $this;
     }
@@ -338,7 +340,56 @@ final class RecurrenceRule
     }
 
     /**
-     * @param int[] $values
+     * Validate the complete rule after all parts have been supplied.
+     */
+    public function validate(Date|DateTime|null $start = null): void
+    {
+        if ($this->byMonthDay !== null && $this->frequency === RecurrenceFrequency::WEEKLY()) {
+            throw new InvalidArgumentException('BYMONTHDAY cannot be used with WEEKLY.');
+        }
+
+        if ($this->byYearDay !== null && in_array($this->frequency, [
+            RecurrenceFrequency::DAILY(), RecurrenceFrequency::WEEKLY(), RecurrenceFrequency::MONTHLY(),
+        ], true)) {
+            throw new InvalidArgumentException('BYYEARDAY cannot be used with DAILY, WEEKLY or MONTHLY.');
+        }
+
+        if ($this->byWeekNo !== null && $this->frequency !== RecurrenceFrequency::YEARLY()) {
+            throw new InvalidArgumentException('BYWEEKNO requires YEARLY.');
+        }
+
+        foreach ($this->byDay ?? [] as $day) {
+            if (strlen($day) === 2) {
+                continue;
+            }
+
+            if ($this->frequency !== RecurrenceFrequency::MONTHLY() && $this->frequency !== RecurrenceFrequency::YEARLY()) {
+                throw new InvalidArgumentException('Ordinal BYDAY requires MONTHLY or YEARLY.');
+            }
+
+            if ($this->byWeekNo !== null) {
+                throw new InvalidArgumentException('Ordinal BYDAY cannot be used with BYWEEKNO.');
+            }
+        }
+
+        $timeParts = $this->byHour ?? $this->byMinute ?? $this->bySecond;
+        if ($start instanceof Date && $timeParts !== null) {
+            throw new InvalidArgumentException('BYHOUR, BYMINUTE and BYSECOND cannot be used with a DATE start.');
+        }
+
+        $otherParts = $this->byDay ?? $this->byMonthDay ?? $this->byYearDay ?? $this->byWeekNo ?? $this->byMonth ?? $timeParts;
+        if ($this->bySetPos !== null && $otherParts === null) {
+            throw new InvalidArgumentException('BYSETPOS requires another BY rule part.');
+        }
+    }
+
+    private function isValidWeekday(mixed $day): bool
+    {
+        return is_string($day) && preg_match(self::BY_DAY_PATTERN, $day) === 1;
+    }
+
+    /**
+     * @param mixed[] $values
      *
      * @return int[]
      */
@@ -346,15 +397,21 @@ final class RecurrenceRule
     {
         $this->assertNotEmpty($values, $rulePart);
 
+        $validated = [];
         foreach ($values as $value) {
+            if (!is_int($value)) {
+                throw new InvalidArgumentException(sprintf('%s requires integers.', $rulePart));
+            }
+
             $magnitude = $allowNegative ? abs($value) : $value;
 
             if ($magnitude < $min || $magnitude > $max) {
                 throw new InvalidArgumentException(sprintf('The value %d is not a valid %s value. Valid values are %d to %d%s.', $value, $rulePart, $min, $max, $allowNegative ? sprintf(' or -%d to -%d', $max, $min) : ''));
             }
+            $validated[] = $value;
         }
 
-        return array_values($values);
+        return $validated;
     }
 
     /**

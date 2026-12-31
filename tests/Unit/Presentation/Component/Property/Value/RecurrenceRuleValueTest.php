@@ -15,6 +15,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\Enum\RecurrenceWeekday;
+use Eluceo\iCal\Domain\ValueObject\Date;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Presentation\Component\Property\Value\RecurrenceRuleValue;
 use PHPUnit\Framework\TestCase;
@@ -81,7 +82,7 @@ class RecurrenceRuleValueTest extends TestCase
     {
         $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
             ->setUntil(self::createDateTime('2030-12-31 23:59:59'));
-        $value = new RecurrenceRuleValue($rule, true);
+        $value = new RecurrenceRuleValue($rule, new Date(self::createDateTime('2030-01-01 00:00:00')));
 
         self::assertSame('FREQ=DAILY;UNTIL=20301231', (string) $value);
     }
@@ -92,7 +93,7 @@ class RecurrenceRuleValueTest extends TestCase
 
         $rule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil($until);
 
-        self::assertSame('FREQ=DAILY;UNTIL=20301231', (string) new RecurrenceRuleValue($rule, true));
+        self::assertSame('FREQ=DAILY;UNTIL=20301231', (string) new RecurrenceRuleValue($rule, new Date(self::createDateTime('2030-01-01 00:00:00'))));
     }
 
     public function testWithWeekStartDay(): void
@@ -168,19 +169,19 @@ class RecurrenceRuleValueTest extends TestCase
     public function testAllByParts(): void
     {
         $rule = (new RecurrenceRule(RecurrenceFrequency::YEARLY()))
-            ->setBySecond([0])
-            ->setByMinute([30])
-            ->setByHour([9])
+            ->setBySecond([0, 30])
+            ->setByMinute([0, 20, 40])
+            ->setByHour([9, 10, 11])
             ->setByDay(['MO'])
-            ->setByMonthDay([1])
+            ->setByMonthDay([2, 3, 4, 5, 6, 7, 8])
             ->setByYearDay([1])
             ->setByWeekNo([1])
-            ->setByMonth([1])
+            ->setByMonth([1, 6, 12])
             ->setBySetPos([1]);
         $value = new RecurrenceRuleValue($rule);
 
         self::assertSame(
-            'FREQ=YEARLY;BYDAY=MO;BYMONTHDAY=1;BYYEARDAY=1;BYWEEKNO=1;BYMONTH=1;BYSETPOS=1;BYHOUR=9;BYMINUTE=30;BYSECOND=0',
+            'FREQ=YEARLY;BYDAY=MO;BYMONTHDAY=2,3,4,5,6,7,8;BYYEARDAY=1;BYWEEKNO=1;BYMONTH=1,6,12;BYSETPOS=1;BYHOUR=9,10,11;BYMINUTE=0,20,40;BYSECOND=0,30',
             (string) $value
         );
     }

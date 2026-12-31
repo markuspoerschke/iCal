@@ -37,6 +37,7 @@ use Eluceo\iCal\Domain\ValueObject\GeographicPosition;
 use Eluceo\iCal\Domain\ValueObject\Location;
 use Eluceo\iCal\Domain\ValueObject\Member;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
+use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Domain\ValueObject\SingleDay;
@@ -892,6 +893,57 @@ class EventFactoryTest extends TestCase
             'DTEND:20300101T110000Z',
             'RRULE:FREQ=DAILY;UNTIL=20301231T235959Z',
         ]);
+    }
+
+    /**
+     * @dataProvider provideCutoffs
+     */
+    public function testCutoffMatchesStart(Occurrence $occurrence, DateTimeImmutable $until, string $expected): void
+    {
+        $event = (new Event())
+            ->setRecurrenceRule((new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil($until))
+            ->setOccurrence($occurrence);
+
+        $result = (string) (new EventFactory())->createComponent($event);
+        self::assertStringContainsString('RRULE:FREQ=DAILY;UNTIL=' . $expected . ContentLine::LINE_SEPARATOR, $result);
+    }
+
+    public static function provideCutoffs(): iterable
+    {
+        $start = new DateTimeImmutable('2030-01-01 09:00 Europe/Berlin');
+        $until = $start->modify('+2 days');
+        yield 'single day' => [new SingleDay(new Date($start)), $until, '20300103'];
+        yield 'multiple days' => [new MultiDay(new Date($start), new Date($start->modify('+1 day'))), $until, '20300103'];
+
+        foreach ([false, true] as $zoned) {
+            $begin = new DateTime($start, $zoned);
+            $expected = $zoned ? '20300103T080000Z' : '20300103T090000';
+            yield [new StartOnly($begin), $until, $expected];
+            yield [new TimeSpan($begin, new DateTime($start->modify('+1 hour'), $zoned)), $until, $expected];
+        }
+
+        yield 'explicit UTC' => [new StartOnly(new DateTime($start->setTimezone(new DateTimeZone('UTC')), true)), $until, '20300103T080000Z'];
+        yield 'summer time' => [new StartOnly(new DateTime($start, true)), $until->modify('+6 months'), '20300703T070000Z'];
+    }
+
+    /**
+     * @dataProvider provideTimeParts
+     */
+    public function testDateStartRejectsTimeParts(string $setter): void
+    {
+        $rule = new RecurrenceRule(RecurrenceFrequency::DAILY());
+        $event = (new Event())->setRecurrenceRule($rule)->setOccurrence(new SingleDay(new Date()));
+        $rule->{$setter}([0]);
+
+        $this->expectException(InvalidArgumentException::class);
+        (new EventFactory())->createComponent($event);
+    }
+
+    public static function provideTimeParts(): iterable
+    {
+        yield ['setByHour'];
+        yield ['setByMinute'];
+        yield ['setBySecond'];
     }
 
     public function testEventWithoutOccurrenceRendersUntilAsDateTime(): void

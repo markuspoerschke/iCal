@@ -12,9 +12,10 @@
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
 use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
+use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
+use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Presentation\Component\Property\Value;
 use Eluceo\iCal\Presentation\RecurrenceTokens;
 
@@ -23,88 +24,60 @@ use Eluceo\iCal\Presentation\RecurrenceTokens;
  */
 final class RecurrenceRuleValue extends Value
 {
-    private RecurrenceRule $recurrenceRule;
-    private bool $untilAsDate;
+    private string $value;
 
-    /**
-     * @param bool $untilAsDate whether the UNTIL rule part must be rendered as a DATE value, which is
-     *                          required when the DTSTART of the event is a DATE value as well
-     */
-    public function __construct(RecurrenceRule $recurrenceRule, bool $untilAsDate = false)
+    public function __construct(RecurrenceRule $rule, Date|DateTime|null $start = null)
     {
-        $this->recurrenceRule = $recurrenceRule;
-        $this->untilAsDate = $untilAsDate;
+        $rule->validate($start);
+
+        $parts = ['FREQ=' . array_search($rule->getFrequency(), RecurrenceTokens::frequencies(), true)];
+
+        if ($rule->getInterval() !== null) {
+            $parts[] = 'INTERVAL=' . $rule->getInterval();
+        }
+
+        if ($rule->getCount() !== null) {
+            $parts[] = 'COUNT=' . $rule->getCount();
+        }
+
+        if ($rule->getUntil() !== null) {
+            $parts[] = 'UNTIL=' . $this->formatUntil($rule->getUntil(), $start);
+        }
+
+        if ($rule->getWeekStartDay() !== null) {
+            $parts[] = 'WKST=' . array_search($rule->getWeekStartDay(), RecurrenceTokens::weekdays(), true);
+        }
+
+        foreach ([
+            'BYDAY' => $rule->getByDay(),
+            'BYMONTHDAY' => $rule->getByMonthDay(),
+            'BYYEARDAY' => $rule->getByYearDay(),
+            'BYWEEKNO' => $rule->getByWeekNo(),
+            'BYMONTH' => $rule->getByMonth(),
+            'BYSETPOS' => $rule->getBySetPos(),
+            'BYHOUR' => $rule->getByHour(),
+            'BYMINUTE' => $rule->getByMinute(),
+            'BYSECOND' => $rule->getBySecond(),
+        ] as $part => $values) {
+            if ($values !== null) {
+                $parts[] = $part . '=' . implode(',', $values);
+            }
+        }
+
+        $this->value = implode(';', $parts);
     }
 
     public function __toString(): string
     {
-        $parts = [];
-
-        $parts[] = 'FREQ=' . array_search($this->recurrenceRule->getFrequency(), RecurrenceTokens::frequencies(), true);
-
-        if ($this->recurrenceRule->getInterval() !== null) {
-            $parts[] = 'INTERVAL=' . $this->recurrenceRule->getInterval();
-        }
-
-        if ($this->recurrenceRule->getCount() !== null) {
-            $parts[] = 'COUNT=' . $this->recurrenceRule->getCount();
-        }
-
-        if ($this->recurrenceRule->getUntil() !== null) {
-            $parts[] = 'UNTIL=' . $this->formatUntil($this->recurrenceRule->getUntil());
-        }
-
-        if ($this->recurrenceRule->getWeekStartDay() !== null) {
-            $parts[] = 'WKST=' . array_search($this->recurrenceRule->getWeekStartDay(), RecurrenceTokens::weekdays(), true);
-        }
-
-        if ($this->recurrenceRule->getByDay() !== null) {
-            $parts[] = 'BYDAY=' . implode(',', $this->recurrenceRule->getByDay());
-        }
-
-        if ($this->recurrenceRule->getByMonthDay() !== null) {
-            $parts[] = 'BYMONTHDAY=' . implode(',', $this->recurrenceRule->getByMonthDay());
-        }
-
-        if ($this->recurrenceRule->getByYearDay() !== null) {
-            $parts[] = 'BYYEARDAY=' . implode(',', $this->recurrenceRule->getByYearDay());
-        }
-
-        if ($this->recurrenceRule->getByWeekNo() !== null) {
-            $parts[] = 'BYWEEKNO=' . implode(',', $this->recurrenceRule->getByWeekNo());
-        }
-
-        if ($this->recurrenceRule->getByMonth() !== null) {
-            $parts[] = 'BYMONTH=' . implode(',', $this->recurrenceRule->getByMonth());
-        }
-
-        if ($this->recurrenceRule->getBySetPos() !== null) {
-            $parts[] = 'BYSETPOS=' . implode(',', $this->recurrenceRule->getBySetPos());
-        }
-
-        if ($this->recurrenceRule->getByHour() !== null) {
-            $parts[] = 'BYHOUR=' . implode(',', $this->recurrenceRule->getByHour());
-        }
-
-        if ($this->recurrenceRule->getByMinute() !== null) {
-            $parts[] = 'BYMINUTE=' . implode(',', $this->recurrenceRule->getByMinute());
-        }
-
-        if ($this->recurrenceRule->getBySecond() !== null) {
-            $parts[] = 'BYSECOND=' . implode(',', $this->recurrenceRule->getBySecond());
-        }
-
-        return implode(';', $parts);
+        return $this->value;
     }
 
-    private function formatUntil(DateTimeInterface $until): string
+    private function formatUntil(DateTimeImmutable $until, Date|DateTime|null $start): Value
     {
-        if ($this->untilAsDate) {
-            return $until->format('Ymd');
-        }
-
-        return DateTimeImmutable::createFromInterface($until)
-            ->setTimezone(new DateTimeZone('UTC'))
-            ->format('Ymd\THis\Z');
+        return match (true) {
+            $start instanceof Date => new DateValue(new Date($until)),
+            $start instanceof DateTime && !$start->hasDateTimeZone() => new DateTimeValue(new DateTime($until, false)),
+            default => new DateTimeValue(new Timestamp($until)),
+        };
     }
 }

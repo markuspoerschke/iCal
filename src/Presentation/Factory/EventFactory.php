@@ -18,6 +18,8 @@ use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\ValueObject\Alarm\RelativeTrigger;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
+use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
 use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
@@ -112,7 +114,7 @@ class EventFactory
         }
 
         if ($event->hasRecurrenceRule()) {
-            yield new Property('RRULE', new RecurrenceRuleValue($event->getRecurrenceRule(), $this->hasDateValueTypeOccurrence($event)));
+            yield new Property('RRULE', new RecurrenceRuleValue($event->getRecurrenceRule(), $this->getStart($event)));
         }
 
         if ($event->hasLocation()) {
@@ -214,21 +216,16 @@ class EventFactory
         }
     }
 
-    /**
-     * The UNTIL rule part must have the same value type as the DTSTART property,
-     * which is a DATE value for events that occur on whole days.
-     *
-     * @see https://tools.ietf.org/html/rfc5545#section-3.3.10
-     */
-    private function hasDateValueTypeOccurrence(Event $event): bool
+    private function getStart(Event $event): Date|DateTime|null
     {
-        if (!$event->hasOccurrence()) {
-            return false;
-        }
+        $occurrence = $event->hasOccurrence() ? $event->getOccurrence() : null;
 
-        $occurrence = $event->getOccurrence();
-
-        return $occurrence instanceof SingleDay || $occurrence instanceof MultiDay;
+        return match (true) {
+            $occurrence instanceof SingleDay => $occurrence->getDate(),
+            $occurrence instanceof MultiDay => $occurrence->getFirstDay(),
+            $occurrence instanceof StartOnly, $occurrence instanceof TimeSpan => $occurrence->getBegin(),
+            default => null,
+        };
     }
 
     /**

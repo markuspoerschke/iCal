@@ -182,6 +182,10 @@ class RecurrenceRuleTest extends TestCase
      */
     public static function provideInvalidByDayValues(): iterable
     {
+        yield 'bare plus' => ['+MO'];
+        yield 'bare minus' => ['-FR'];
+        yield 'negative ordinal out of range' => ['-54FR'];
+        yield 'invalid token' => ['XY'];
         yield 'unknown weekday' => ['MOO'];
         yield 'lowercase weekday' => ['monday'];
         yield 'ordinal out of range' => ['54MO'];
@@ -229,6 +233,62 @@ class RecurrenceRuleTest extends TestCase
             'setByMinute',
             'setBySecond',
         ];
+    }
+
+    /**
+     * @dataProvider provideInvalidTypes
+     */
+    public function testRejectsNonIntegerValues(string $setter, mixed $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        self::createRule()->{$setter}([$value]);
+    }
+
+    public static function provideInvalidTypes(): iterable
+    {
+        foreach (self::provideValidRuleParts() as [$setter]) {
+            foreach (['1', 1.0, true, null, [], new DateTimeImmutable()] as $value) {
+                yield [$setter, $value];
+            }
+        }
+
+        yield ['setByDay', 1];
+    }
+
+    /**
+     * @dataProvider provideInvalidCombinations
+     */
+    public function testRejectsInvalidCombinations(RecurrenceRule $rule, string $part): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($part);
+        $rule->validate();
+    }
+
+    public static function provideInvalidCombinations(): iterable
+    {
+        yield [(new RecurrenceRule(RecurrenceFrequency::WEEKLY()))->setByMonthDay([1]), 'BYMONTHDAY'];
+
+        foreach ([RecurrenceFrequency::DAILY(), RecurrenceFrequency::WEEKLY(), RecurrenceFrequency::MONTHLY()] as $frequency) {
+            yield [(new RecurrenceRule($frequency))->setByYearDay([1]), 'BYYEARDAY'];
+            yield [(new RecurrenceRule($frequency))->setByWeekNo([1]), 'BYWEEKNO'];
+        }
+
+        yield [self::createRule()->setByDay(['MO', '+1WE']), 'BYDAY'];
+        yield [(new RecurrenceRule(RecurrenceFrequency::WEEKLY()))->setByDay(['-1FR']), 'BYDAY'];
+        yield [(new RecurrenceRule(RecurrenceFrequency::YEARLY()))->setByDay(['1MO'])->setByWeekNo([1]), 'BYDAY'];
+        yield [(new RecurrenceRule(RecurrenceFrequency::YEARLY()))->setByWeekNo([1])->setByDay(['1MO']), 'BYDAY'];
+        yield [self::createRule()->setBySetPos([1]), 'BYSETPOS'];
+    }
+
+    public function testCanSupplySetPositionBeforeOrAfterAnotherPart(): void
+    {
+        $first = self::createRule()->setBySetPos([1])->setByHour([9]);
+        $last = self::createRule()->setByHour([9])->setBySetPos([1]);
+        $first->validate();
+        $last->validate();
+
+        self::assertEquals($first, $last);
     }
 
     private static function createRule(): RecurrenceRule
