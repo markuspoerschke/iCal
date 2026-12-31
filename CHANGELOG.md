@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add `StartOnly` to support events with a start date and time without an explicit end or duration
+- Add `StartOnly` to support events with a start date and time without an explicit end or duration [#820](https://github.com/markuspoerschke/iCal/pull/820)
 - Use `Calendar::addTodo()` to include tasks (`VTODO`) alongside events, with support for start and due dates, status, progress, and reminders [#818](https://github.com/markuspoerschke/iCal/pull/818)
 - Use `Calendar::setMethod()` to set the optional `METHOD` property on `VCALENDAR` with any of the eight iTIP methods
 - All-day events (`SingleDay` and `MultiDay`) now include `X-MICROSOFT-CDO-ALLDAYEVENT:TRUE` [#312](https://github.com/markuspoerschke/iCal/pull/312)
