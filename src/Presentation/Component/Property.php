@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -42,7 +42,7 @@ class Property
         $string = $this->name;
 
         if (count($this->parameters) > 0) {
-            $string .= ':' . implode(';', array_map('strval', $this->parameters));
+            $string .= ';' . implode(';', array_map('strval', $this->parameters));
         }
 
         return $string . ':' . $this->value;

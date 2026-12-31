@@ -1,0 +1,64 @@
+name: "Publish new release"
+
+on:
+  pull_request:
+    branches:
+      - 2.x
+    types:
+      - closed
+
+jobs:
+  prepare:
+    name: Prepare release notes
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.changelog.outputs.description }}
+    steps:
+      - name: Validate release branch
+        id: version
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ ! "$BRANCH" =~ ^release/(2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
+            echo "::error::Expected a release branch such as release/2.20.0."
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+
+      - name: Parse Changelog Entry
+        id: changelog
+        uses: coditory/changelog-parser@4f567c6914ee75eff434b4d946393dfd254f8f98 # v1.0.2
+        with:
+          version: ${{ steps.version.outputs.version }}
+
+  release:
+    name: Publish new release
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          : "${VERSION:?Missing release version}"
+          : "${NOTES:?Missing changelog entry}"
+          : "${MERGE_SHA:?Missing merge commit}"
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --target "$MERGE_SHA" --title "$VERSION" --notes "$NOTES"

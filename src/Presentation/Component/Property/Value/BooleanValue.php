@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -15,15 +15,15 @@ use Eluceo\iCal\Presentation\Component\Property\Value;
 
 final class BooleanValue extends Value
 {
-    private bool $value;
+    private string $valueAsString;
 
     public function __construct(bool $value)
     {
-        $this->value = $value;
+        $this->valueAsString = $value ? 'TRUE' : 'FALSE';
     }
 
     public function __toString(): string
     {
-        return $this->value ? 'TRUE' : 'FALSE';
+        return $this->valueAsString;
     }
 }

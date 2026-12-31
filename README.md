@@ -1,9 +1,7 @@
 # 📅 eluceo — iCal 2
 
-[![Build Status](https://travis-ci.org/markuspoerschke/iCal.svg?branch=2.x)](https://travis-ci.org/markuspoerschke/iCal)
-![reviewdog](https://github.com/markuspoerschke/iCal/workflows/reviewdog/badge.svg?branch=2.x)
+[![Continuous Integration](https://github.com/markuspoerschke/iCal/actions/workflows/ci.yml/badge.svg)](https://github.com/markuspoerschke/iCal/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/markuspoerschke/iCal/branch/2.x/graph/badge.svg)](https://codecov.io/gh/markuspoerschke/iCal)
-[![Psalm coverage](https://shepherd.dev/github/markuspoerschke/ical/coverage.svg?)](https://shepherd.dev/github/markuspoerschke/ical)
 [![License](https://poser.pugx.org/eluceo/ical/license)](https://packagist.org/packages/eluceo/ical)
 [![Latest Stable Version](https://poser.pugx.org/eluceo/ical/v/stable)](https://packagist.org/packages/eluceo/ical)
 [![Monthly Downloads](https://poser.pugx.org/eluceo/ical/d/monthly)](https://packagist.org/packages/eluceo/ical)
@@ -11,6 +9,13 @@
 This package offers an abstraction layer for creating iCalendars files.
 By using this PHP package, you can create `*.ics` files without the knowledge of the underling format.
 The output itself will follow [RFC 5545](https://www.ietf.org/rfc/rfc5545.html) as good as possible.
+
+## Navigate through the project
+
+- 📖 [read the documentation](https://ical.poerschke.nrw)
+- 🐛 [report a bug or suggest a feature](https://github.com/markuspoerschke/iCal/issues)
+- 🙋 [raise a question](https://github.com/markuspoerschke/iCal/discussions/categories/q-a)
+- 💬 [start a discussion](https://github.com/markuspoerschke/iCal/discussions)
 
 ## Installation
 
@@ -29,9 +34,11 @@ If you just start using this package, you should install version 2.
 
 | Version | PHP Version |
 | ------- | ----------- |
+| >= 2.16 | 8.4 - 8.5   |
+| 2.15    | 8.3 - 8.4   |
+| \< 2.14 | 7.4 - 8.3   |
+| 0.16.\* | 7.0 - 8.2   |
 | 0.11.\* | 5.3.0 - 7.4 |
-| 0.15.\* | 7.0 - 7.4   |
-| 2.\*    | 7.4 only    |
 
 ## Documentation
 
@@ -41,8 +48,8 @@ Visit [ical.poerschke.nrw](https://ical.poerschke.nrw/) for complete documentati
 
 The classes within this package are grouped into two namespaces:
 
--   The `Domain` contains the information about the events.
--   The `Presentation` contains the transformation from `Domain` into a `*.ics` file.
+- The `Domain` contains the information about the events.
+- The `Presentation` contains the transformation from `Domain` into a `*.ics` file.
 
 To create a calendar, the first step will be to create the corresponding domain objects.
 Then these objects can be transformed into a iCalendar PHP representation, which can be cast to string.
@@ -122,26 +129,37 @@ header('Content-Disposition: attachment; filename="cal.ics"');
 echo $calendarComponent;
 ```
 
+### Todo example (VTODO)
+
+You can also create `VTODO` components and add them to the same calendar.
+
+```php
+<?php
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+$todo = (new Eluceo\iCal\Domain\Entity\Todo())
+    ->setSummary('Prepare release')
+    ->setDescription('Write changelog and tag the release')
+    ->setStatus(Eluceo\iCal\Domain\Enum\TodoStatus::IN_PROCESS())
+    ->setPercentComplete(50)
+    ->setStart(
+        new Eluceo\iCal\Domain\ValueObject\Date(
+            \DateTimeImmutable::createFromFormat('Y-m-d', '2030-12-24')
+        )
+    )
+;
+
+$calendar = (new Eluceo\iCal\Domain\Entity\Calendar())
+    ->addTodo($todo)
+;
+
+$componentFactory = new Eluceo\iCal\Presentation\Factory\CalendarFactory();
+$calendarComponent = $componentFactory->createCalendar($calendar);
+
+echo $calendarComponent;
+```
+
 ## License
 
-This package is released under the **MIT license**.
-
-Copyright (c) 2020 Markus Poerschke
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished
-to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+This package is released under the [**MIT license**](LICENSE).

@@ -7,46 +7,44 @@ on:
       - "2.x"
 
 jobs:
-  fix-code-style:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v2
-        with:
-          ref: ${{ github.head_ref }}
-
-      - name: Run php-cs-fixer
-        uses: docker://oskarstark/php-cs-fixer-ga
-
-      - name: Run prettier
-        uses: actionsx/prettier@v2
-        with:
-          args: --write .
-
-      - uses: stefanzweifel/git-auto-commit-action@v4
-        with:
-          commit_message: Fix code style!
-
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version:
+          - "8.4"
+          - "8.5"
+          - "8.6"
+
     steps:
       - name: "Checkout"
-        uses: "actions/checkout@v2"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: "Enable Corepack"
+        run: "corepack enable"
+        shell: bash
 
       - name: "Install PHP with extensions"
-        uses: "shivammathur/setup-php@v2"
+        uses: "shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a" # 2.41.0
         with:
-          php-version: "7.4"
+          php-version: ${{ matrix.php-version }}
 
       - name: "Determine composer cache directory"
         id: "determine-composer-cache-directory"
-        run: 'echo "::set-output name=directory::$(composer config cache-dir)"'
+        run: 'echo "directory=$(composer config cache-dir)" >> $GITHUB_OUTPUT'
 
       - name: "Cache dependencies installed with composer"
-        uses: "actions/cache@v1"
+        uses: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9" # v6.1.0
         with:
           path: "${{ steps.determine-composer-cache-directory.outputs.directory }}"
-          key: "php-composer-cache"
+          key: "php-${{ matrix.php-version }}-composer-cache"
 
       - name: "Run tests"
-        run: "make -j -O test"
+        run: "make -j -O test test-prettier"
+        env:
+          # PHP CS Fixer supports PHP syntax only up to 8.5 so far and refuses to run on newer versions.
+          PHP_CS_FIXER_IGNORE_ENV: ${{ matrix.php-version == '8.6' && '1' || '0' }}

@@ -35,9 +35,10 @@ make fix
 ## Documentation
 
 The documentation will be published on the website `https://ical.poerschke.nrw`.
-The sources are available within the `docs/` folder.
+The sources are available within the `website/docs/` folder.
 To preview the result, you can run:
 
 ```
-make docs-preview
+cd website
+make start
 ```

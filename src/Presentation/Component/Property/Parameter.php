@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -16,19 +16,14 @@ final class Parameter
     private string $name;
     private Value $value;
 
-    private function __construct(string $name, Value $value)
+    public function __construct(string $name, Value $value)
     {
         $this->name = strtoupper($name);
         $this->value = $value;
     }
 
-    public static function create(string $name, Value $value): self
-    {
-        return new static($name, $value);
-    }
-
     public function __toString(): string
     {
-        return $this->name . '=' . $this->value;
+        return $this->name . '=' . $this->value->toEscapedParameterValue();
     }
 }

@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -14,30 +14,40 @@ namespace Eluceo\iCal\Presentation;
 use Eluceo\iCal\Presentation\Component\Property;
 use Generator;
 use IteratorAggregate;
+use Traversable;
 
+/**
+ * @implements IteratorAggregate<ContentLine>
+ */
 class Component implements IteratorAggregate
 {
-    /**
-     * @var array<int, Property>
-     */
-    private array $properties = [];
     private string $componentName;
 
     /**
-     * @param Property[] $properties
+     * @var Property[]
      */
-    public function __construct(string $componentName, array $properties = [])
+    private array $properties = [];
+
+    /**
+     * @var iterable<Component>
+     */
+    private iterable $components = [];
+
+    /**
+     * @param Property[]          $properties
+     * @param iterable<Component> $components
+     */
+    public function __construct(string $componentName, array $properties = [], iterable $components = [])
     {
-        $this->componentName = strtoupper($componentName);
-        foreach ($properties as $property) {
-            $this->addProperty($property);
-        }
+        $this->componentName = $componentName;
+        $this->properties = $properties;
+        $this->components = $components;
     }
 
     public function withProperty(Property $property): self
     {
         $new = clone $this;
-        $new->addProperty($property);
+        $new->properties[] = $property;
 
         return $new;
     }
@@ -50,11 +60,17 @@ class Component implements IteratorAggregate
         );
     }
 
-    public function getIterator()
+    /**
+     * @return Traversable<ContentLine>
+     */
+    public function getIterator(): Traversable
     {
         return $this->getContentLines();
     }
 
+    /**
+     * @return Generator<ContentLine>
+     */
     protected function getContentLines(): Generator
     {
         yield new ContentLine('BEGIN:' . $this->componentName);
@@ -62,18 +78,17 @@ class Component implements IteratorAggregate
         yield new ContentLine('END:' . $this->componentName);
     }
 
+    /**
+     * @return Generator<ContentLine>
+     */
     protected function getContentLinesGenerator(): Generator
     {
-        yield from array_map(
-            fn (string $string) => new ContentLine($string),
-            array_map('strval', $this->properties)
-        );
-    }
+        foreach ($this->properties as $property) {
+            yield new ContentLine((string) $property);
+        }
 
-    private function addProperty(Property $property): self
-    {
-        $this->properties[] = $property;
-
-        return $this;
+        foreach ($this->components as $component) {
+            yield from $component->getContentLines();
+        }
     }
 }

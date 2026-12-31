@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -11,7 +11,6 @@
 
 namespace Eluceo\iCal\Presentation\Component\Property\Value;
 
-use BadMethodCallException;
 use DateTimeZone;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\PointInTime;
@@ -21,13 +20,10 @@ use InvalidArgumentException;
 
 final class DateTimeValue extends Value
 {
-    private const FORMAT_UTC_DATE_TIME = 'Ymd\\THis\\Z';
-    private const FORMAT_NO_TIMEZONE = 'Ymd\\THis';
+    private const FORMAT_UTC = 'Ymd\\THis\\Z';
+    private const FORMAT = 'Ymd\\THis';
     private string $valueAsString;
 
-    /**
-     * @param Timestamp|DateTime $pointInTime
-     */
     public function __construct(PointInTime $pointInTime)
     {
         $this->valueAsString = $this->convertPointInTime($pointInTime);
@@ -37,18 +33,16 @@ final class DateTimeValue extends Value
     {
         $dateTime = $timestamp->getDateTime()->setTimezone(new DateTimeZone('UTC'));
 
-        return $dateTime->format(self::FORMAT_UTC_DATE_TIME);
+        return $dateTime->format(self::FORMAT_UTC);
     }
 
     private function convertDateTimeToString(DateTime $dateTime): string
     {
-        $format = self::FORMAT_NO_TIMEZONE;
-
-        if ($dateTime->hasDateTimeZone()) {
-            throw new BadMethodCallException('not implemented yet');
+        if ($dateTime->hasDateTimeZone() && $dateTime->getDateTimeZone()->getName() === 'UTC') {
+            return $dateTime->getDateTime()->format(self::FORMAT_UTC);
         }
 
-        return $dateTime->getDateTime()->format($format);
+        return $dateTime->getDateTime()->format(self::FORMAT);
     }
 
     public function __toString(): string

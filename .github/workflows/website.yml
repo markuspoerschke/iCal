@@ -4,22 +4,51 @@ on:
   push:
     paths:
       - ".github/workflows/website.yml"
-      - "docs/**"
       - "website/**"
-      - "couscous.yml"
-      - "Dockerfile"
     branches:
       - 2.x
+  workflow_dispatch: ~
+
+concurrency:
+  group: website
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v1
-      - name: Dokku Deployment
-        uses: vitalyliber/dokku-github-action@master
-        env:
-          PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
-          HOST: ical.poerschke.nrw
-          PROJECT: ical
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Enable Corepack
+        run: corepack enable
+        shell: bash
+
+      - name: Build Website
+        run: "make website"
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: "website/build"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

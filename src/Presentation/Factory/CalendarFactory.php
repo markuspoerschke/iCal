@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -11,37 +11,115 @@
 
 namespace Eluceo\iCal\Presentation\Factory;
 
-use Eluceo\iCal\Domain\Entity\Calendar as CalendarEntity;
-use Eluceo\iCal\Presentation\Calendar;
+use Eluceo\iCal\Domain\Entity\Calendar;
+use Eluceo\iCal\Domain\Enum\CalendarMethod;
+use Eluceo\iCal\Presentation\Component;
 use Eluceo\iCal\Presentation\Component\Property;
+use Eluceo\iCal\Presentation\Component\Property\Value\DurationValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Generator;
+use UnexpectedValueException;
 
 class CalendarFactory
 {
     private EventFactory $eventFactory;
+    private TodoFactory $todoFactory;
+    private TimeZoneFactory $timeZoneFactory;
 
-    public function __construct(?EventFactory $eventFactory = null)
+    public function __construct(?EventFactory $eventFactory = null, ?TimeZoneFactory $timeZoneFactory = null, ?TodoFactory $todoFactory = null)
     {
         $this->eventFactory = $eventFactory ?? new EventFactory();
+        $this->timeZoneFactory = $timeZoneFactory ?? new TimeZoneFactory();
+        $this->todoFactory = $todoFactory ?? new TodoFactory();
     }
 
-    public function createCalendar(CalendarEntity $calendar): Calendar
+    public function createCalendar(Calendar $calendar): Component
     {
-        $components = $this->eventFactory->createComponents($calendar->getEvents());
+        $components = $this->createCalendarComponents($calendar);
         $properties = iterator_to_array($this->getProperties($calendar), false);
 
-        return Calendar::createCalendar($components, $properties);
+        return new Component('VCALENDAR', $properties, $components);
+    }
+
+    /**
+     * @return iterable<Component>
+     */
+    protected function createCalendarComponents(Calendar $calendar): iterable
+    {
+        yield from $this->eventFactory->createComponents($calendar->getEvents());
+        yield from $this->todoFactory->createComponents($calendar->getTodos());
+        yield from $this->timeZoneFactory->createComponents($calendar->getUniqueTimeZones());
     }
 
     /**
      * @return Generator<Property>
      */
-    private function getProperties(CalendarEntity $calendar): Generator
+    protected function getProperties(Calendar $calendar): Generator
     {
         /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.3 */
         yield new Property('PRODID', new TextValue($calendar->getProductIdentifier()));
         /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.4 */
         yield new Property('VERSION', new TextValue('2.0'));
+        /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.1 */
+        yield new Property('CALSCALE', new TextValue('GREGORIAN'));
+
+        /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.2 */
+        if ($calendar->hasMethod()) {
+            yield new Property('METHOD', $this->getCalendarMethodTextValue($calendar->getMethod()));
+        }
+
+        $publishedTTL = $calendar->getPublishedTTL();
+
+        // The calendar name is not part of the RFC but is used by some clients.
+        if ($calendar->hasCalName()) {
+            yield new Property('X-WR-CALNAME', new TextValue($calendar->getCalName()));
+        }
+
+        // The calendar description is not part of the RFC but is used by some clients.
+        if ($calendar->hasCalDescription()) {
+            yield new Property('X-WR-CALDESC', new TextValue($calendar->getCalDescription()));
+        }
+
+        if ($publishedTTL) {
+            /* @see http://msdn.microsoft.com/en-us/library/ee178699(v=exchg.80).aspx */
+            yield new Property('X-PUBLISHED-TTL', new DurationValue($publishedTTL));
+        }
+    }
+
+    private function getCalendarMethodTextValue(CalendarMethod $method): TextValue
+    {
+        if ($method === CalendarMethod::PUBLISH()) {
+            return new TextValue('PUBLISH');
+        }
+
+        if ($method === CalendarMethod::REQUEST()) {
+            return new TextValue('REQUEST');
+        }
+
+        if ($method === CalendarMethod::REPLY()) {
+            return new TextValue('REPLY');
+        }
+
+        if ($method === CalendarMethod::ADD()) {
+            return new TextValue('ADD');
+        }
+
+        if ($method === CalendarMethod::CANCEL()) {
+            return new TextValue('CANCEL');
+        }
+
+        if ($method === CalendarMethod::REFRESH()) {
+            return new TextValue('REFRESH');
+        }
+
+        if ($method === CalendarMethod::COUNTER()) {
+            return new TextValue('COUNTER');
+        }
+
+        if ($method === CalendarMethod::DECLINECOUNTER()) {
+            return new TextValue('DECLINECOUNTER');
+        }
+
+        throw new UnexpectedValueException(sprintf('The enum %s resulted into an unknown method type value that is not yet implemented.', CalendarMethod::class));
     }
 }

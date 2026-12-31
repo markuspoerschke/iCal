@@ -3,7 +3,7 @@
 /*
  * This file is part of the eluceo/iCal package.
  *
- * (c) 2020 Markus Poerschke <markus@poerschke.nrw>
+ * (c) 2026 Markus Poerschke <markus@poerschke.nrw>
  *
  * This source file is subject to the MIT license that is bundled
  * with this source code in the file LICENSE.
@@ -25,8 +25,8 @@ final class UniqueIdentifier
 
     public static function createRandom(): self
     {
-        if (function_exists('uuid_create') && defined('UUID_TYPE_RANDOM')) {
-            return new self((string) uuid_create(UUID_TYPE_RANDOM));
+        if (function_exists('random_bytes')) {
+            return new self(bin2hex(random_bytes(16)));
         }
 
         return new self(uniqid());

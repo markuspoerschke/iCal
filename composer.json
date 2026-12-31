@@ -1,6 +1,7 @@
 {
     "name": "eluceo/ical",
     "description": "The eluceo/iCal package offers an abstraction layer for creating iCalendars. You can easily create iCal files by using PHP objects instead of typing your *.ics file by hand. The output will follow RFC 5545 as best as possible.",
+    "license": "MIT",
     "keywords": [
         "ical",
         "php calendar",
@@ -8,8 +9,6 @@
         "ics",
         "calendar"
     ],
-    "homepage": "https://github.com/markuspoerschke/iCal",
-    "license": "MIT",
     "authors": [
         {
             "name": "Markus Poerschke",
@@ -17,19 +16,24 @@
             "role": "Developer"
         }
     ],
-    "require": {
-        "php": ">=7.4",
-        "ext-mbstring": "*"
+    "homepage": "https://github.com/markuspoerschke/iCal",
+    "support": {
+        "issues": "https://github.com/markuspoerschke/iCal/issues",
+        "forum": "https://github.com/markuspoerschke/iCal/discussions",
+        "source": "https://github.com/markuspoerschke/iCal",
+        "docs": "https://ical.poerschke.nrw"
     },
-    "conflict": {
-        "php": "7.4.6"
+    "require": {
+        "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+        "ext-mbstring": "*",
+        "symfony/deprecation-contracts": "^3.6"
     },
     "require-dev": {
-        "ergebnis/composer-normalize": "^2.2",
-        "friendsofphp/php-cs-fixer": "^2.16",
-        "phpmd/phpmd": "^2.9",
-        "phpunit/phpunit": "^8",
-        "vimeo/psalm": "^3.7"
+        "ergebnis/composer-normalize": "^2.48",
+        "friendsofphp/php-cs-fixer": "^3.92",
+        "infection/infection": "^0.32 || ^0.35",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^10.5"
     },
     "autoload": {
         "psr-4": {
@@ -41,8 +45,10 @@
             "Eluceo\\iCal\\": "tests/"
         }
     },
-    "support": {
-        "issues": "https://github.com/markuspoerschke/iCal/issues",
-        "source": "https://github.com/markuspoerschke/iCal"
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true
+        }
     }
 }
