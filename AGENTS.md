@@ -14,5 +14,10 @@ Until it is merged, leave the entry without a reference. Omit issue links and su
 
 ## Pull requests
 
-Use the commit subject as the PR title. Copy the commit body and footer
-verbatim into the PR description. Do not add headings or template text.
+Write the PR as the squash commit that will land on the target branch.
+Follow the commit message rules above. Use the subject as the PR title
+and the body and footer as the PR description.
+
+Explain what the whole PR changes and why. For a multi-commit PR, bring
+the changes together in one message. Include more context than any
+individual commit when useful. Omit headings and template text.
