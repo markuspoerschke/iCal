@@ -113,9 +113,13 @@ class EventFactory
             yield from $this->getOccurrenceProperties($event->getOccurrence());
         }
 
+        $start = $this->getStart($event);
         if ($event->hasRecurrenceRule()) {
-            yield new Property('RRULE', new RecurrenceRuleValue($event->getRecurrenceRule(), $this->getStart($event)));
+            yield new Property('RRULE', new RecurrenceRuleValue($event->getRecurrenceRule(), $start));
         }
+
+        yield from $this->dateTimeFactory->createDateListProperties('EXDATE', $event->getExceptionDates(), $start);
+        yield from $this->dateTimeFactory->createDateListProperties('RDATE', $event->getRecurrenceDates(), $start);
 
         if ($event->hasLocation()) {
             yield from $this->getLocationProperties($event);

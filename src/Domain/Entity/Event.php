@@ -17,6 +17,8 @@ use Eluceo\iCal\Domain\Enum\Transparency;
 use Eluceo\iCal\Domain\ValueObject\Alarm;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
 use Eluceo\iCal\Domain\ValueObject\Category;
+use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\Location;
 use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
@@ -56,6 +58,12 @@ class Event
      * @var array<Attachment>
      */
     private array $attachments = [];
+
+    /** @var list<Date|DateTime> */
+    private array $exceptionDates = [];
+
+    /** @var list<Date|DateTime> */
+    private array $recurrenceDates = [];
 
     /**
      * @var array<Category>
@@ -289,6 +297,46 @@ class Event
     public function unsetRecurrenceRule(): self
     {
         $this->recurrenceRule = null;
+
+        return $this;
+    }
+
+    public function addExceptionDate(Date|DateTime $date): self
+    {
+        $this->exceptionDates[] = $date;
+
+        return $this;
+    }
+
+    /** @return list<Date|DateTime> */
+    public function getExceptionDates(): array
+    {
+        return $this->exceptionDates;
+    }
+
+    public function clearExceptionDates(): self
+    {
+        $this->exceptionDates = [];
+
+        return $this;
+    }
+
+    public function addRecurrenceDate(Date|DateTime $date): self
+    {
+        $this->recurrenceDates[] = $date;
+
+        return $this;
+    }
+
+    /** @return list<Date|DateTime> */
+    public function getRecurrenceDates(): array
+    {
+        return $this->recurrenceDates;
+    }
+
+    public function clearRecurrenceDates(): self
+    {
+        $this->recurrenceDates = [];
 
         return $this;
     }

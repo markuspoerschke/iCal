@@ -11,12 +11,17 @@
 
 namespace Eluceo\iCal\Presentation\Factory;
 
+use Eluceo\iCal\Domain\ValueObject\Date;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\PointInTime;
 use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateTimeValue;
+use Eluceo\iCal\Presentation\Component\Property\Value\DateValue;
+use Eluceo\iCal\Presentation\Component\Property\Value\ListValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Eluceo\iCal\Util\FixedOffsetTimeZoneId;
+use Generator;
+use InvalidArgumentException;
 
 class DateTimeFactory
 {
@@ -27,6 +32,42 @@ class DateTimeFactory
             new DateTimeValue($pointInTime),
             $this->getParameters($pointInTime)
         );
+    }
+
+    /**
+     * @param list<Date|DateTime> $dates
+     *
+     * @return Generator<Property>
+     */
+    public function createDateListProperties(string $name, array $dates, Date|DateTime|null $start): Generator
+    {
+        $groups = [];
+        foreach ($dates as $date) {
+            if ($start !== null && ($start instanceof Date) !== ($date instanceof Date)) {
+                throw new InvalidArgumentException($name . ' must have the same value type as DTSTART.');
+            }
+
+            // Floating and UTC values both omit TZID but have different time semantics.
+            $key = match (true) {
+                $date instanceof Date => 'date',
+                !$date->hasDateTimeZone() => 'floating',
+                default => 'zone:' . $date->getDateTimeZone()->getName(),
+            };
+            $groups[$key][] = $date;
+        }
+
+        foreach ($groups as $group) {
+            $parameters = $group[0] instanceof Date
+                ? [new Property\Parameter('VALUE', new TextValue('DATE'))]
+                : $this->getParameters($group[0]);
+
+            $values = [];
+            foreach ($group as $date) {
+                $values[] = $date instanceof Date ? new DateValue($date) : new DateTimeValue($date);
+            }
+
+            yield new Property($name, new ListValue($values), $parameters);
+        }
     }
 
     /**
