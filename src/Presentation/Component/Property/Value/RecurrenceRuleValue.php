@@ -18,6 +18,7 @@ use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Domain\ValueObject\Timestamp;
 use Eluceo\iCal\Presentation\Component\Property\Value;
 use Eluceo\iCal\Presentation\RecurrenceTokens;
+use UnexpectedValueException;
 
 /**
  * @see https://tools.ietf.org/html/rfc5545#section-3.3.10
@@ -30,7 +31,11 @@ final class RecurrenceRuleValue extends Value
     {
         $rule->validate($start);
 
-        $parts = ['FREQ=' . array_search($rule->getFrequency(), RecurrenceTokens::frequencies(), true)];
+        $frequency = array_search($rule->getFrequency(), RecurrenceTokens::frequencies(), true);
+        if ($frequency === false) {
+            throw new UnexpectedValueException('Unknown recurrence frequency.');
+        }
+        $parts = ['FREQ=' . $frequency];
 
         if ($rule->getInterval() !== null) {
             $parts[] = 'INTERVAL=' . $rule->getInterval();
@@ -45,7 +50,11 @@ final class RecurrenceRuleValue extends Value
         }
 
         if ($rule->getWeekStartDay() !== null) {
-            $parts[] = 'WKST=' . array_search($rule->getWeekStartDay(), RecurrenceTokens::weekdays(), true);
+            $weekday = array_search($rule->getWeekStartDay(), RecurrenceTokens::weekdays(), true);
+            if ($weekday === false) {
+                throw new UnexpectedValueException('Unknown week start day.');
+            }
+            $parts[] = 'WKST=' . $weekday;
         }
 
         foreach ([
@@ -72,8 +81,13 @@ final class RecurrenceRuleValue extends Value
         return $this->value;
     }
 
-    private function formatUntil(DateTimeImmutable $until, Date|DateTime|null $start): Value
+    private function formatUntil(DateTimeImmutable|Date|DateTime $until, Date|DateTime|null $start): Value
     {
+        if ($until instanceof Date || $until instanceof DateTime) {
+            $start ??= $until;
+            $until = $until->getDateTime();
+        }
+
         return match (true) {
             $start instanceof Date => new DateValue(new Date($until)),
             $start instanceof DateTime && !$start->hasDateTimeZone() => new DateTimeValue(new DateTime($until, false)),

@@ -36,7 +36,7 @@ final class RecurrenceRule
     private RecurrenceFrequency $frequency;
     private ?int $interval = null;
     private ?int $count = null;
-    private ?DateTimeImmutable $until = null;
+    private DateTimeImmutable|Date|DateTime|null $until = null;
     private ?RecurrenceWeekday $weekStartDay = null;
 
     /** @var string[]|null */
@@ -115,20 +115,21 @@ final class RecurrenceRule
         return $this;
     }
 
-    public function getUntil(): ?DateTimeImmutable
+    public function getUntil(): DateTimeImmutable|Date|DateTime|null
     {
         return $this->until;
     }
 
     /**
-     * Set the UNTIL rule part.
+     * A PHP date takes its semantics from the event start. A Date or DateTime
+     * carries an explicit value type that must agree with the start.
      *
      * COUNT and UNTIL must not occur in the same recurrence rule, therefore a
      * previously set COUNT value is discarded.
      */
-    public function setUntil(DateTimeInterface $until): self
+    public function setUntil(DateTimeInterface|Date|DateTime $until): self
     {
-        $this->until = DateTimeImmutable::createFromInterface($until);
+        $this->until = $until instanceof DateTimeInterface ? DateTimeImmutable::createFromInterface($until) : $until;
         $this->count = null;
 
         return $this;
@@ -369,6 +370,16 @@ final class RecurrenceRule
 
             if ($this->byWeekNo !== null) {
                 throw new InvalidArgumentException('Ordinal BYDAY cannot be used with BYWEEKNO.');
+            }
+        }
+
+        if ($start !== null && ($this->until instanceof Date || $this->until instanceof DateTime)) {
+            if (($this->until instanceof Date) !== ($start instanceof Date)) {
+                throw new InvalidArgumentException('UNTIL must have the same value type as DTSTART.');
+            }
+
+            if ($start instanceof DateTime && $this->until instanceof DateTime && $start->hasDateTimeZone() !== $this->until->hasDateTimeZone()) {
+                throw new InvalidArgumentException('UNTIL must be floating for a floating DTSTART and UTC for a zoned DTSTART.');
             }
         }
 
