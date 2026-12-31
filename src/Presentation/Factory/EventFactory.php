@@ -132,6 +132,10 @@ class EventFactory
             yield new Property('STATUS', $this->getEventStatusTextValue($event->getStatus()));
         }
 
+        if ($event->hasTransparency()) {
+            yield new Property('TRANSP', new TextValue((string) $event->getTransparency()));
+        }
+
         if ($event->hasMsBusyStatus()) {
             yield new Property('X-MICROSOFT-CDO-BUSYSTATUS', $this->getEventMsBusyStatusTextValue($event->getMsBusyStatus()));
             yield new Property('X-MICROSOFT-CDO-INTENDEDSTATUS', $this->getEventMsBusyStatusTextValue($event->getMsBusyStatus()));

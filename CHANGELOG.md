@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Use `Event::setTransparency()` to control whether an event blocks time in free/busy searches. Call `unsetTransparency()` to omit the `TRANSP` property. [#822](https://github.com/markuspoerschke/iCal/pull/822)
 - `Calendar::setCalName()` and `Calendar::setCalDescription()` now emit `NAME` and `DESCRIPTION` alongside `X-WR-CALNAME` and `X-WR-CALDESC`. Use `unsetCalName()` and `unsetCalDescription()` to remove them. [#821](https://github.com/markuspoerschke/iCal/pull/821)
 - Use `Calendar::setRefreshInterval()` to suggest how often clients should check for updates with the RFC 7986 `REFRESH-INTERVAL` property. [#821](https://github.com/markuspoerschke/iCal/pull/821)
 - Add `StartOnly` to support events with a start date and time without an explicit end or duration [#820](https://github.com/markuspoerschke/iCal/pull/820)

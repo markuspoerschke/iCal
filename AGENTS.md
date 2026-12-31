@@ -11,3 +11,8 @@ Until it is merged, leave the entry without a reference. Omit issue links and su
 - Start the subject with a capitalized imperative verb. Use at most 72 characters and no final period.
 - Explain what changed and why. Skip implementation details. Wrap at 72 characters.
 - Put references only in the footer, one per line. Use `Closes` for issues and `Supersedes` for replaced PRs.
+
+## Pull requests
+
+Use the commit subject as the PR title. Copy the commit body and footer
+verbatim into the PR description. Do not add headings or template text.
