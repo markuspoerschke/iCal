@@ -28,6 +28,7 @@ use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Parameter;
 use Eluceo\iCal\Presentation\Component\Property\Value\AppleLocationGeoValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\BinaryValue;
+use Eluceo\iCal\Presentation\Component\Property\Value\BooleanValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateTimeValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\DateValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\GeoValue;
@@ -163,6 +164,8 @@ class EventFactory
                     new Parameter('VALUE', new TextValue('DATE')),
                 ]
             );
+            // see https://docs.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/0f262da6-c5fd-459e-9f18-145eba86b5d2
+            yield new Property('X-MICROSOFT-CDO-ALLDAYEVENT', new BooleanValue(true));
         }
 
         if ($occurrence instanceof MultiDay) {
@@ -181,6 +184,8 @@ class EventFactory
                     new Parameter('VALUE', new TextValue('DATE')),
                 ]
             );
+            // see https://docs.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/0f262da6-c5fd-459e-9f18-145eba86b5d2
+            yield new Property('X-MICROSOFT-CDO-ALLDAYEVENT', new BooleanValue(true));
         }
 
         if ($occurrence instanceof TimeSpan) {

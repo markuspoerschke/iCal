@@ -138,6 +138,7 @@ class EventFactoryTest extends TestCase
 
         self::assertEventRendersCorrect($event, [
             'DTSTART;VALUE=DATE:20301224',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
         ]);
     }
 
@@ -151,6 +152,7 @@ class EventFactoryTest extends TestCase
         self::assertEventRendersCorrect($event, [
             'DTSTART;VALUE=DATE:20301224',
             'DTEND;VALUE=DATE:20301227',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
         ]);
     }
 
@@ -683,7 +685,10 @@ class EventFactoryTest extends TestCase
         self::assertGreaterThan(5, count($resultAsArray), 'No additional content lines were produced.');
 
         $resultAsArray = array_slice($resultAsArray, 3, -2);
-        self::assertSame($expected, $resultAsArray);
+        self::assertSame(
+            implode(PHP_EOL, $expected),
+            implode(PHP_EOL, $resultAsArray)
+        );
     }
 
     public static function msBusyStatusProvider(): array
