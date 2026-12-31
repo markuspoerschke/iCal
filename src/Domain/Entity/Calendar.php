@@ -15,12 +15,14 @@ use DateInterval;
 use Eluceo\iCal\Domain\Collection\Events;
 use Eluceo\iCal\Domain\Collection\EventsArray;
 use Eluceo\iCal\Domain\Collection\EventsGenerator;
+use Eluceo\iCal\Domain\Enum\CalendarMethod;
 use InvalidArgumentException;
 use Iterator;
 
 class Calendar
 {
     private string $productIdentifier = '-//eluceo/ical//2.0/EN';
+    private ?CalendarMethod $method = null;
 
     private ?string $calName = null;
     private ?string $calDescription = null;
@@ -88,6 +90,32 @@ class Calendar
     public function setProductIdentifier(string $productIdentifier): self
     {
         $this->productIdentifier = $productIdentifier;
+
+        return $this;
+    }
+
+    public function getMethod(): CalendarMethod
+    {
+        assert($this->method !== null);
+
+        return $this->method;
+    }
+
+    public function hasMethod(): bool
+    {
+        return $this->method !== null;
+    }
+
+    public function setMethod(CalendarMethod $method): self
+    {
+        $this->method = $method;
+
+        return $this;
+    }
+
+    public function unsetMethod(): self
+    {
+        $this->method = null;
 
         return $this;
     }

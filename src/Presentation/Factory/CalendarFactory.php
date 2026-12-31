@@ -12,11 +12,13 @@
 namespace Eluceo\iCal\Presentation\Factory;
 
 use Eluceo\iCal\Domain\Entity\Calendar;
+use Eluceo\iCal\Domain\Enum\CalendarMethod;
 use Eluceo\iCal\Presentation\Component;
 use Eluceo\iCal\Presentation\Component\Property;
 use Eluceo\iCal\Presentation\Component\Property\Value\DurationValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Generator;
+use UnexpectedValueException;
 
 class CalendarFactory
 {
@@ -60,6 +62,12 @@ class CalendarFactory
         yield new Property('VERSION', new TextValue('2.0'));
         /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.1 */
         yield new Property('CALSCALE', new TextValue('GREGORIAN'));
+
+        /* @see https://www.ietf.org/rfc/rfc5545.html#section-3.7.2 */
+        if ($calendar->hasMethod()) {
+            yield new Property('METHOD', $this->getCalendarMethodTextValue($calendar->getMethod()));
+        }
+
         $publishedTTL = $calendar->getPublishedTTL();
 
         // The calendar name is not part of the RFC but is used by some clients.
@@ -76,5 +84,42 @@ class CalendarFactory
             /* @see http://msdn.microsoft.com/en-us/library/ee178699(v=exchg.80).aspx */
             yield new Property('X-PUBLISHED-TTL', new DurationValue($publishedTTL));
         }
+    }
+
+    private function getCalendarMethodTextValue(CalendarMethod $method): TextValue
+    {
+        if ($method === CalendarMethod::PUBLISH()) {
+            return new TextValue('PUBLISH');
+        }
+
+        if ($method === CalendarMethod::REQUEST()) {
+            return new TextValue('REQUEST');
+        }
+
+        if ($method === CalendarMethod::REPLY()) {
+            return new TextValue('REPLY');
+        }
+
+        if ($method === CalendarMethod::ADD()) {
+            return new TextValue('ADD');
+        }
+
+        if ($method === CalendarMethod::CANCEL()) {
+            return new TextValue('CANCEL');
+        }
+
+        if ($method === CalendarMethod::REFRESH()) {
+            return new TextValue('REFRESH');
+        }
+
+        if ($method === CalendarMethod::COUNTER()) {
+            return new TextValue('COUNTER');
+        }
+
+        if ($method === CalendarMethod::DECLINECOUNTER()) {
+            return new TextValue('DECLINECOUNTER');
+        }
+
+        throw new UnexpectedValueException(sprintf('The enum %s resulted into an unknown method type value that is not yet implemented.', CalendarMethod::class));
     }
 }
