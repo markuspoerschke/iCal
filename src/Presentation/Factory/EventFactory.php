@@ -16,12 +16,13 @@ use Eluceo\iCal\Domain\Collection\Events;
 use Eluceo\iCal\Domain\Entity\Event;
 use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
-use Eluceo\iCal\Domain\ValueObject\Alarm;
+use Eluceo\iCal\Domain\ValueObject\Alarm\RelativeTrigger;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
 use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
 use Eluceo\iCal\Domain\ValueObject\SingleDay;
+use Eluceo\iCal\Domain\ValueObject\StartOnly;
 use Eluceo\iCal\Domain\ValueObject\TimeSpan;
 use Eluceo\iCal\Presentation\Component;
 use Eluceo\iCal\Presentation\Component\Property;
@@ -37,6 +38,7 @@ use Eluceo\iCal\Presentation\Component\Property\Value\ListValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\UriValue;
 use Generator;
+use InvalidArgumentException;
 use UnexpectedValueException;
 
 class EventFactory
@@ -145,10 +147,16 @@ class EventFactory
      */
     protected function getComponents(Event $event): Generator
     {
-        yield from array_map(
-            fn (Alarm $alarm) => $this->alarmFactory->createComponent($alarm),
-            $event->getAlarms()
-        );
+        $isStartOnly = $event->hasOccurrence() && $event->getOccurrence() instanceof StartOnly;
+
+        foreach ($event->getAlarms() as $alarm) {
+            $trigger = $alarm->getTrigger();
+            if ($isStartOnly && $trigger instanceof RelativeTrigger && $trigger->isRelatedToEnd()) {
+                throw new InvalidArgumentException('A StartOnly event cannot have an alarm relative to its end.');
+            }
+
+            yield $this->alarmFactory->createComponent($alarm);
+        }
     }
 
     /**
@@ -188,8 +196,11 @@ class EventFactory
             yield new Property('X-MICROSOFT-CDO-ALLDAYEVENT', new BooleanValue(true));
         }
 
-        if ($occurrence instanceof TimeSpan) {
+        if ($occurrence instanceof StartOnly || $occurrence instanceof TimeSpan) {
             yield $this->dateTimeFactory->createProperty('DTSTART', $occurrence->getBegin());
+        }
+
+        if ($occurrence instanceof TimeSpan) {
             yield $this->dateTimeFactory->createProperty('DTEND', $occurrence->getEnd());
         }
     }
