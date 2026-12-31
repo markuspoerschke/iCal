@@ -21,6 +21,7 @@ use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\Enum\ParticipationStatus;
 use Eluceo\iCal\Domain\Enum\RoleType;
+use Eluceo\iCal\Domain\Enum\Transparency;
 use Eluceo\iCal\Domain\ValueObject\Alarm;
 use Eluceo\iCal\Domain\ValueObject\Alarm\AbsoluteDateTimeTrigger;
 use Eluceo\iCal\Domain\ValueObject\Alarm\AudioAction;
@@ -755,6 +756,36 @@ class EventFactoryTest extends TestCase
         self::assertEventRendersCorrect($event, [
             'STATUS:TENTATIVE',
         ]);
+    }
+
+    public function testTransparentEvent(): void
+    {
+        $event = (new Event())->setTransparency(Transparency::TRANSPARENT());
+
+        self::assertEventRendersCorrect($event, [
+            'TRANSP:TRANSPARENT',
+        ]);
+    }
+
+    public function testOpaqueEvent(): void
+    {
+        $event = (new Event())
+            ->setTransparency(Transparency::TRANSPARENT())
+            ->setTransparency(Transparency::OPAQUE());
+
+        self::assertEventRendersCorrect($event, [
+            'TRANSP:OPAQUE',
+        ]);
+    }
+
+    public function testUnsetTransparencyOmitsTransp(): void
+    {
+        $event = (new Event())
+            ->setTransparency(Transparency::TRANSPARENT())
+            ->unsetTransparency();
+
+        self::assertFalse($event->hasTransparency());
+        self::assertStringNotContainsString('TRANSP:', (string) (new EventFactory())->createComponent($event));
     }
 
     private static function assertEventRendersCorrect(Event $event, array $expected)

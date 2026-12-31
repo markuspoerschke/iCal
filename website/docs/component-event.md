@@ -389,6 +389,22 @@ $event = new Event();
 $event->setStatus(EventStatus::CANCELLED());
 ```
 
+### Time transparency
+
+Use `Transparency::TRANSPARENT()` for events that leave the time free, such as a birthday reminder.
+Use `Transparency::OPAQUE()` for events that block time in free/busy searches.
+
+```php
+use Eluceo\iCal\Domain\Entity\Event;
+use Eluceo\iCal\Domain\Enum\Transparency;
+
+$event = new Event();
+$event->setTransparency(Transparency::TRANSPARENT());
+```
+
+By default, the library omits `TRANSP`. Call `$event->unsetTransparency()` to restore this behavior.
+[RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.8.2.7) defines `OPAQUE` as the default when `TRANSP` is absent.
+
 ### MsBusyStatus
 
 This property represents the status in Microsoft Outlook for freebusy-view. The possible values are `free`, `tentative`, `busy`, `oof`.
