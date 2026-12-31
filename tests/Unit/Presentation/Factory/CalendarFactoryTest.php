@@ -18,6 +18,8 @@ use Eluceo\iCal\Domain\Entity\Calendar;
 use Eluceo\iCal\Domain\Entity\Event;
 use Eluceo\iCal\Domain\Entity\TimeZone;
 use Eluceo\iCal\Domain\Entity\Todo;
+use Eluceo\iCal\Domain\Enum\CalendarMethod;
+use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\TimeZoneTransitionType;
 use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\TimeSpan;
@@ -44,6 +46,123 @@ class CalendarFactoryTest extends TestCase
         ]);
 
         self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    public static function calendarMethodProvider(): array
+    {
+        return [
+            [CalendarMethod::PUBLISH(), 'PUBLISH'],
+            [CalendarMethod::REQUEST(), 'REQUEST'],
+            [CalendarMethod::REPLY(), 'REPLY'],
+            [CalendarMethod::ADD(), 'ADD'],
+            [CalendarMethod::CANCEL(), 'CANCEL'],
+            [CalendarMethod::REFRESH(), 'REFRESH'],
+            [CalendarMethod::COUNTER(), 'COUNTER'],
+            [CalendarMethod::DECLINECOUNTER(), 'DECLINECOUNTER'],
+        ];
+    }
+
+    /**
+     * @dataProvider calendarMethodProvider
+     */
+    public function testRenderWithMethod(CalendarMethod $method, string $value): void
+    {
+        $event = (new Event(new UniqueIdentifier('event1')))
+            ->touch(new Timestamp(new DateTimeImmutable('2019-11-10 11:22:33 UTC')));
+        $calendar = new Calendar([$event]);
+        $calendar->setCalName('Team Calendar')->setMethod($method);
+
+        $expected = implode(ContentLine::LINE_SEPARATOR, [
+            'BEGIN:VCALENDAR',
+            'PRODID:-//eluceo/ical//2.0/EN',
+            'VERSION:2.0',
+            'CALSCALE:GREGORIAN',
+            'METHOD:' . $value,
+            'X-WR-CALNAME:Team Calendar',
+            'BEGIN:VEVENT',
+            'UID:event1',
+            'DTSTAMP:20191110T112233Z',
+            'END:VEVENT',
+            'END:VCALENDAR',
+            '',
+        ]);
+
+        self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    public function testRenderWithMultipleEventsPublishesMethodOnce(): void
+    {
+        $calendar = new Calendar([new Event(), new Event()]);
+        $calendar->setMethod(CalendarMethod::PUBLISH());
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertSame(2, substr_count($rendered, 'BEGIN:VEVENT'));
+        self::assertSame(1, substr_count($rendered, 'METHOD:'));
+        self::assertStringContainsString('METHOD:PUBLISH' . ContentLine::LINE_SEPARATOR . 'BEGIN:VEVENT', $rendered);
+    }
+
+    public function testRenderWithReplacedMethod(): void
+    {
+        $todo = (new Todo(new UniqueIdentifier('todo1')))
+            ->touch(new Timestamp(new DateTimeImmutable('2019-11-10 11:22:33 UTC')));
+        $calendar = new Calendar();
+        $calendar->addTodo($todo);
+        $calendar->setMethod(CalendarMethod::PUBLISH())->setMethod(CalendarMethod::REQUEST());
+
+        $expected = implode(ContentLine::LINE_SEPARATOR, [
+            'BEGIN:VCALENDAR',
+            'PRODID:-//eluceo/ical//2.0/EN',
+            'VERSION:2.0',
+            'CALSCALE:GREGORIAN',
+            'METHOD:REQUEST',
+            'BEGIN:VTODO',
+            'UID:todo1',
+            'DTSTAMP:20191110T112233Z',
+            'END:VTODO',
+            'END:VCALENDAR',
+            '',
+        ]);
+
+        self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    public function testRenderWithCancelMethodAndCancelledEvent(): void
+    {
+        $event = (new Event(new UniqueIdentifier('event1')))
+            ->touch(new Timestamp(new DateTimeImmutable('2019-11-10 11:22:33 UTC')))
+            ->setStatus(EventStatus::CANCELLED());
+        $calendar = new Calendar([$event]);
+        $calendar->setMethod(CalendarMethod::CANCEL());
+
+        $expected = implode(ContentLine::LINE_SEPARATOR, [
+            'BEGIN:VCALENDAR',
+            'PRODID:-//eluceo/ical//2.0/EN',
+            'VERSION:2.0',
+            'CALSCALE:GREGORIAN',
+            'METHOD:CANCEL',
+            'BEGIN:VEVENT',
+            'UID:event1',
+            'DTSTAMP:20191110T112233Z',
+            'STATUS:CANCELLED',
+            'END:VEVENT',
+            'END:VCALENDAR',
+            '',
+        ]);
+
+        self::assertSame($expected, (string) (new CalendarFactory())->createCalendar($calendar));
+    }
+
+    public function testRenderAfterUnsettingMethodKeepsEventStatus(): void
+    {
+        $event = (new Event())->setStatus(EventStatus::CANCELLED());
+        $calendar = new Calendar([$event]);
+        $calendar->setMethod(CalendarMethod::CANCEL())->unsetMethod();
+
+        $rendered = (string) (new CalendarFactory())->createCalendar($calendar);
+
+        self::assertStringNotContainsString('METHOD:', $rendered);
+        self::assertStringContainsString('STATUS:CANCELLED', $rendered);
     }
 
     public function testRenderWithEvents()

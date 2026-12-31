@@ -14,10 +14,47 @@ namespace Eluceo\iCal\Unit\Domain\Entity;
 use DateInterval;
 use Eluceo\iCal\Domain\Entity\Calendar;
 use Eluceo\iCal\Domain\Entity\Todo;
+use Eluceo\iCal\Domain\Enum\CalendarMethod;
 use PHPUnit\Framework\TestCase;
 
 class CalendarTest extends TestCase
 {
+    /**
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::getMethod
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::hasMethod
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::setMethod
+     */
+    public function testGetSetMethod(): void
+    {
+        $calendar = new Calendar();
+
+        self::assertFalse($calendar->hasMethod());
+
+        $method = CalendarMethod::REQUEST();
+        self::assertSame($calendar, $calendar->setMethod($method));
+        self::assertTrue($calendar->hasMethod());
+        self::assertSame($method, $calendar->getMethod());
+
+        $calendar->setMethod(CalendarMethod::CANCEL());
+        self::assertSame(CalendarMethod::CANCEL(), $calendar->getMethod());
+    }
+
+    /**
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::hasMethod
+     * @covers \Eluceo\iCal\Domain\Entity\Calendar::unsetMethod
+     */
+    public function testUnsetMethod(): void
+    {
+        $calendar = new Calendar();
+        $calendar->setMethod(CalendarMethod::REQUEST());
+
+        self::assertSame($calendar, $calendar->unsetMethod());
+        self::assertFalse($calendar->hasMethod());
+
+        self::assertSame($calendar, $calendar->unsetMethod());
+        self::assertFalse($calendar->hasMethod());
+    }
+
     public static function provideGetSetPublishedTTLTestData(): array
     {
         return [

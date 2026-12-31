@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Use `Calendar::addTodo()` to include tasks (`VTODO`) alongside events, with support for start and due dates, status, progress, and reminders [#818](https://github.com/markuspoerschke/iCal/pull/818)
+- Use `Calendar::setMethod()` to set the optional `METHOD` property on `VCALENDAR` with any of the eight iTIP methods
 
 ### Changed
 
