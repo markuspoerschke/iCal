@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Date times created from a string that ends with `Z`, like `2030-12-24T12:15:00Z`, are now rendered as UTC times instead of with the unknown time zone identifier `TZID=Z`
+
 ## [2.20.0] - 2026-12-31
 
 ### Added
