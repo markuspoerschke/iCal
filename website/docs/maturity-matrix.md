@@ -52,7 +52,7 @@ See [RFC 5545 section 3.6.1](https://tools.ietf.org/html/rfc5545#section-3.6.1).
 | transp                      |     ✔     |
 | url                         |     ✔     |
 | recurid                     |     ✖     |
-| rrule                       |     ✖     |
+| rrule                       |     ✔     |
 | dtend                       |     ✔     |
 | duration                    |     ✖     |
 | attach                      |     ✔     |
@@ -60,14 +60,16 @@ See [RFC 5545 section 3.6.1](https://tools.ietf.org/html/rfc5545#section-3.6.1).
 | categories                  |    (✔)    |
 | comment                     |     ✖     |
 | contact                     |     ✖     |
-| exdate                      |     ✖     |
+| exdate                      |     ✔     |
 | rstatus                     |     ✖     |
 | related                     |     ✖     |
 | resources                   |     ✖     |
-| rdate                       |     ✖     |
+| rdate                       |    (✔)    |
 | x-prop                      |    (✔)    |
 | iana-prop                   |    (✔)    |
 | x-apple-structured-location |     ✔     |
+
+Event `RDATE` supports `DATE` and `DATE-TIME` values. `PERIOD` values are unsupported.
 
 ## Alarm Component
 

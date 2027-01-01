@@ -18,6 +18,8 @@ use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\ValueObject\Alarm\RelativeTrigger;
 use Eluceo\iCal\Domain\ValueObject\Attachment;
+use Eluceo\iCal\Domain\ValueObject\Date;
+use Eluceo\iCal\Domain\ValueObject\DateTime;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
 use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
@@ -35,6 +37,7 @@ use Eluceo\iCal\Presentation\Component\Property\Value\DateValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\GeoValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\IntegerValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\ListValue;
+use Eluceo\iCal\Presentation\Component\Property\Value\RecurrenceRuleValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\TextValue;
 use Eluceo\iCal\Presentation\Component\Property\Value\UriValue;
 use Generator;
@@ -109,6 +112,14 @@ class EventFactory
         if ($event->hasOccurrence()) {
             yield from $this->getOccurrenceProperties($event->getOccurrence());
         }
+
+        $start = $this->getStart($event);
+        if ($event->hasRecurrenceRule()) {
+            yield new Property('RRULE', new RecurrenceRuleValue($event->getRecurrenceRule(), $start));
+        }
+
+        yield from $this->dateTimeFactory->createDateListProperties('EXDATE', $event->getExceptionDates(), $start);
+        yield from $this->dateTimeFactory->createDateListProperties('RDATE', $event->getRecurrenceDates(), $start);
 
         if ($event->hasLocation()) {
             yield from $this->getLocationProperties($event);
@@ -207,6 +218,18 @@ class EventFactory
         if ($occurrence instanceof TimeSpan) {
             yield $this->dateTimeFactory->createProperty('DTEND', $occurrence->getEnd());
         }
+    }
+
+    private function getStart(Event $event): Date|DateTime|null
+    {
+        $occurrence = $event->hasOccurrence() ? $event->getOccurrence() : null;
+
+        return match (true) {
+            $occurrence instanceof SingleDay => $occurrence->getDate(),
+            $occurrence instanceof MultiDay => $occurrence->getFirstDay(),
+            $occurrence instanceof StartOnly, $occurrence instanceof TimeSpan => $occurrence->getBegin(),
+            default => null,
+        };
     }
 
     /**

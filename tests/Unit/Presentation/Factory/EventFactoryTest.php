@@ -20,6 +20,7 @@ use Eluceo\iCal\Domain\Enum\CalendarUserType;
 use Eluceo\iCal\Domain\Enum\EventStatus;
 use Eluceo\iCal\Domain\Enum\MsBusyStatus;
 use Eluceo\iCal\Domain\Enum\ParticipationStatus;
+use Eluceo\iCal\Domain\Enum\RecurrenceFrequency;
 use Eluceo\iCal\Domain\Enum\RoleType;
 use Eluceo\iCal\Domain\Enum\Transparency;
 use Eluceo\iCal\Domain\ValueObject\Alarm;
@@ -36,7 +37,10 @@ use Eluceo\iCal\Domain\ValueObject\GeographicPosition;
 use Eluceo\iCal\Domain\ValueObject\Location;
 use Eluceo\iCal\Domain\ValueObject\Member;
 use Eluceo\iCal\Domain\ValueObject\MultiDay;
+use Eluceo\iCal\Domain\ValueObject\Occurrence;
 use Eluceo\iCal\Domain\ValueObject\Organizer;
+use Eluceo\iCal\Domain\ValueObject\PointInTime;
+use Eluceo\iCal\Domain\ValueObject\RecurrenceRule;
 use Eluceo\iCal\Domain\ValueObject\SingleDay;
 use Eluceo\iCal\Domain\ValueObject\StartOnly;
 use Eluceo\iCal\Domain\ValueObject\TimeSpan;
@@ -786,6 +790,174 @@ class EventFactoryTest extends TestCase
 
         self::assertFalse($event->hasTransparency());
         self::assertStringNotContainsString('TRANSP:', (string) (new EventFactory())->createComponent($event));
+    }
+
+    public function testReplacingAndUnsettingTheRule(): void
+    {
+        $event = new Event();
+        $factory = new EventFactory();
+        $original = (string) $factory->createComponent($event);
+        self::assertFalse($event->hasRecurrenceRule());
+
+        $rule = new RecurrenceRule(RecurrenceFrequency::MONTHLY());
+        $event->setRecurrenceRule(new RecurrenceRule(RecurrenceFrequency::DAILY()))->setRecurrenceRule($rule);
+
+        self::assertSame($rule, $event->getRecurrenceRule());
+        self::assertEventRendersCorrect($event, ['RRULE:FREQ=MONTHLY']);
+        self::assertSame($event, $event->unsetRecurrenceRule());
+        self::assertFalse($event->hasRecurrenceRule());
+        self::assertSame($original, (string) $factory->createComponent($event));
+    }
+
+    public function testEventWithYearlyRecurrenceRule(): void
+    {
+        $recurrenceRule = new RecurrenceRule(RecurrenceFrequency::YEARLY());
+
+        $event = (new Event())
+            ->setOccurrence(new SingleDay(new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-01'))))
+            ->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART;VALUE=DATE:20300101',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
+            'RRULE:FREQ=YEARLY',
+        ]);
+    }
+
+    public function testEventWithMonthlyRecurrenceRuleAndInterval(): void
+    {
+        $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::MONTHLY()))
+            ->setInterval(2)
+            ->setCount(6);
+
+        $event = (new Event())
+            ->setOccurrence(new SingleDay(new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-01'))))
+            ->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART;VALUE=DATE:20300101',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
+            'RRULE:FREQ=MONTHLY;INTERVAL=2;COUNT=6',
+        ]);
+    }
+
+    public function testEventWithSingleDayOccurrenceRendersUntilAsDate(): void
+    {
+        $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31 UTC')));
+
+        $event = (new Event())
+            ->setOccurrence(new SingleDay(new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-01'))))
+            ->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART;VALUE=DATE:20300101',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
+            'RRULE:FREQ=DAILY;UNTIL=20301231',
+        ]);
+    }
+
+    public function testEventWithMultiDayOccurrenceRendersUntilAsDate(): void
+    {
+        $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::WEEKLY()))
+            ->setUntil(new Date(new DateTimeImmutable('2030-12-31 UTC')));
+
+        $event = (new Event())
+            ->setOccurrence(new MultiDay(
+                new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-01')),
+                new Date(DateTimeImmutable::createFromFormat('Y-m-d', '2030-01-02')),
+            ))
+            ->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART;VALUE=DATE:20300101',
+            'DTEND;VALUE=DATE:20300103',
+            'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
+            'RRULE:FREQ=WEEKLY;UNTIL=20301231',
+        ]);
+    }
+
+    public function testEventWithTimeSpanOccurrenceRendersUntilAsDateTime(): void
+    {
+        $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
+            ->setUntil(new Timestamp(new DateTimeImmutable('2030-12-31 23:59:59 UTC')));
+
+        $event = (new Event())
+            ->setOccurrence(new TimeSpan(
+                new DateTime(new DateTimeImmutable('2030-01-01 10:00:00', new DateTimeZone('UTC')), true),
+                new DateTime(new DateTimeImmutable('2030-01-01 11:00:00', new DateTimeZone('UTC')), true),
+            ))
+            ->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'DTSTART:20300101T100000Z',
+            'DTEND:20300101T110000Z',
+            'RRULE:FREQ=DAILY;UNTIL=20301231T235959Z',
+        ]);
+    }
+
+    /**
+     * @dataProvider provideCutoffs
+     */
+    public function testCutoffMatchesStart(Occurrence $occurrence, PointInTime $until, string $expected): void
+    {
+        $event = (new Event())
+            ->setRecurrenceRule((new RecurrenceRule(RecurrenceFrequency::DAILY()))->setUntil($until))
+            ->setOccurrence($occurrence);
+
+        $result = (string) (new EventFactory())->createComponent($event);
+        self::assertStringContainsString('RRULE:FREQ=DAILY;UNTIL=' . $expected . ContentLine::LINE_SEPARATOR, $result);
+    }
+
+    public static function provideCutoffs(): iterable
+    {
+        $start = new DateTimeImmutable('2030-01-01 09:00 Europe/Berlin');
+        $until = $start->modify('+2 days');
+        yield 'single day' => [new SingleDay(new Date($start)), new Date($until), '20300103'];
+        yield 'multiple days' => [new MultiDay(new Date($start), new Date($start->modify('+1 day'))), new Date($until), '20300103'];
+
+        foreach ([false, true] as $zoned) {
+            $begin = new DateTime($start, $zoned);
+            $cutoff = new DateTime($until, $zoned);
+            $expected = $zoned ? '20300103T080000Z' : '20300103T090000';
+            yield [new StartOnly($begin), $cutoff, $expected];
+            yield [new TimeSpan($begin, new DateTime($start->modify('+1 hour'), $zoned)), $cutoff, $expected];
+        }
+
+        yield 'explicit UTC' => [new StartOnly(new DateTime($start->setTimezone(new DateTimeZone('UTC')), true)), new Timestamp($until), '20300103T080000Z'];
+        yield 'summer time' => [new StartOnly(new DateTime($start, true)), new DateTime($until->modify('+6 months'), true), '20300703T070000Z'];
+    }
+
+    /**
+     * @dataProvider provideTimeParts
+     */
+    public function testDateStartRejectsTimeParts(string $setter): void
+    {
+        $rule = new RecurrenceRule(RecurrenceFrequency::DAILY());
+        $event = (new Event())->setRecurrenceRule($rule)->setOccurrence(new SingleDay(new Date()));
+        $rule->{$setter}([0]);
+
+        $this->expectException(InvalidArgumentException::class);
+        (new EventFactory())->createComponent($event);
+    }
+
+    public static function provideTimeParts(): iterable
+    {
+        yield ['setByHour'];
+        yield ['setByMinute'];
+        yield ['setBySecond'];
+    }
+
+    public function testEventWithoutOccurrenceRendersUntilAsDateTime(): void
+    {
+        $recurrenceRule = (new RecurrenceRule(RecurrenceFrequency::DAILY()))
+            ->setUntil(new Timestamp(new DateTimeImmutable('2030-12-31 23:59:59 UTC')));
+
+        $event = (new Event())->setRecurrenceRule($recurrenceRule);
+
+        self::assertEventRendersCorrect($event, [
+            'RRULE:FREQ=DAILY;UNTIL=20301231T235959Z',
+        ]);
     }
 
     private static function assertEventRendersCorrect(Event $event, array $expected)
