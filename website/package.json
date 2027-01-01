@@ -19,7 +19,7 @@
         "@docusaurus/plugin-content-docs": "3.10.1",
         "@docusaurus/plugin-content-pages": "3.10.1",
         "@docusaurus/plugin-debug": "3.10.1",
-        "@docusaurus/preset-classic": "3.10.1",
+        "@docusaurus/preset-classic": "3.10.2",
         "@docusaurus/theme-classic": "3.10.1",
         "@mdx-js/react": "^3.0.0",
         "@types/react": "^19.2.17",
