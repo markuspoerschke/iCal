@@ -38,7 +38,7 @@ final class DateTimeValue extends Value
 
     private function convertDateTimeToString(DateTime $dateTime): string
     {
-        if ($dateTime->hasDateTimeZone() && $dateTime->getDateTimeZone()->getName() === 'UTC') {
+        if ($dateTime->hasDateTimeZone() && in_array($dateTime->getDateTimeZone()->getName(), ['UTC', 'Z'], true)) {
             return $dateTime->getDateTime()->format(self::FORMAT_UTC);
         }
 

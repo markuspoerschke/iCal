@@ -37,7 +37,7 @@ class DateTimeFactory
         if (
             $pointInTime instanceof DateTime
             && $pointInTime->hasDateTimeZone()
-            && $pointInTime->getDateTimeZone()->getName() !== 'UTC'
+            && !in_array($pointInTime->getDateTimeZone()->getName(), ['UTC', 'Z'], true)
         ) {
             $phpTimeZone = $pointInTime->getDateTimeZone();
 

@@ -38,6 +38,18 @@ class DateTimeFactoryTest extends TestCase
     }
 
     /**
+     * PHP names the time zone "Z" instead of "UTC" when the parsed string ends with "Z".
+     */
+    public function testUtcTimeZoneFromZuluString(): void
+    {
+        $dateTime = new DateTime(new PhpDateTimeImmutable('2022-12-25T23:29:00Z'), true);
+
+        $property = (new DateTimeFactory())->createProperty('DTSTART', $dateTime);
+
+        self::assertSame('DTSTART:20221225T232900Z', $property->__toString());
+    }
+
+    /**
      * RFC 5545 section 3.2.19 defines the TZID parameter as
      * "tzidparam = "TZID" "=" [tzidprefix] paramtext", so the colon of PHP
      * fixed offset time zone names like "+05:30" must not be serialized.
